@@ -6,7 +6,6 @@ export interface SiteCollector {
     key: string;
     collectorName: string;
     collectorTitle: string;
-    sessionsBySegment: Session[][];
 }
 
 function getCollectorKey(session: Session): string {
@@ -18,24 +17,32 @@ export function buildSiteCollectors(
     segments: ReportingSegment[],
 ): SiteCollector[] {
     const collectorByKey = new Map<string, SiteCollector>();
-    segments.forEach((segment, segmentIndex) => {
+    for (const segment of segments) {
         for (const session of segment.sessionsBySiteId.get(siteId) ?? []) {
             const collectorKey = getCollectorKey(session);
-            const collector = collectorByKey.get(collectorKey) ?? {
+            if (collectorByKey.has(collectorKey)) continue;
+            collectorByKey.set(collectorKey, {
                 key: collectorKey,
                 collectorName: session.collectorName.trim(),
                 collectorTitle: session.collectorTitle.trim(),
-                sessionsBySegment: segments.map(() => []),
-            };
-            collector.sessionsBySegment[segmentIndex]?.push(session);
-            collectorByKey.set(collectorKey, collector);
+            });
         }
-    });
+    }
     return [...collectorByKey.values()].sort(
         (firstCollector, secondCollector) =>
             firstCollector.collectorName.localeCompare(
                 secondCollector.collectorName,
             ),
+    );
+}
+
+export function getCollectorSegmentSessions(
+    segment: ReportingSegment,
+    siteId: number,
+    collectorKey: string,
+): Session[] {
+    return (segment.sessionsBySiteId.get(siteId) ?? []).filter(
+        session => getCollectorKey(session) === collectorKey,
     );
 }
 

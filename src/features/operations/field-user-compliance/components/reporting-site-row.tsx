@@ -8,7 +8,10 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { cn } from '@/utils/cn';
 import { getSiteDisplayName } from '@/lib/location/get-site-display-name';
 import CollectorSheet from '@/features/operations/field-user-compliance/components/collector-sheet';
-import { buildSiteCollectors } from '@/features/operations/field-user-compliance/utils/site-collector-helpers';
+import {
+    buildSiteCollectors,
+    getCollectorSegmentSessions,
+} from '@/features/operations/field-user-compliance/utils/site-collector-helpers';
 import type { ReportingSegment } from '@/features/operations/field-user-compliance/utils/reporting-segment-helpers';
 
 interface ReportingSiteRowProps {
@@ -94,20 +97,27 @@ export default function ReportingSiteRow({
                                 {collector.collectorTitle}
                             </span>
                         </TableCell>
-                        {collector.sessionsBySegment.map(
-                            (segmentSessions, index) => (
-                                <TableCell
-                                    key={segments[index]!.key}
-                                    className="text-muted-foreground px-3 py-3 text-center text-sm tabular-nums"
-                                >
-                                    {segmentSessions.length || '–'}
-                                </TableCell>
-                            ),
-                        )}
+                        {segments.map(segment => (
+                            <TableCell
+                                key={segment.key}
+                                className="text-muted-foreground px-3 py-3 text-center text-sm tabular-nums"
+                            >
+                                {getCollectorSegmentSessions(
+                                    segment,
+                                    site.siteId,
+                                    collector.key,
+                                ).length || '–'}
+                            </TableCell>
+                        ))}
                         <TableCell className="bg-card group-hover:from-muted/50 group-hover:to-muted/50 text-muted-foreground sticky right-0 z-10 px-4 py-3 text-center text-sm tabular-nums group-hover:bg-linear-to-r">
                             {t('sessionCount', {
-                                count: collector.sessionsBySegment.flat()
-                                    .length,
+                                count: segments.flatMap(segment =>
+                                    getCollectorSegmentSessions(
+                                        segment,
+                                        site.siteId,
+                                        collector.key,
+                                    ),
+                                ).length,
                             })}
                         </TableCell>
                     </TableRow>

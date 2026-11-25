@@ -15,7 +15,10 @@ import { buildSpecimenChartConfig } from '@/features/operations/specimen-composi
 import ReportingSegmentLabel from '@/features/operations/field-user-compliance/components/reporting-segment-label';
 import { sumSessionSpecimenCountsByClass } from '@/features/operations/field-user-compliance/utils/collector-sheet-helpers';
 import type { ReportingSegment } from '@/features/operations/field-user-compliance/utils/reporting-segment-helpers';
-import type { SiteCollector } from '@/features/operations/field-user-compliance/utils/site-collector-helpers';
+import {
+    getCollectorSegmentSessions,
+    type SiteCollector,
+} from '@/features/operations/field-user-compliance/utils/site-collector-helpers';
 
 const SPECIMEN_CLASSIFICATION_AXES: SpecimenClassificationAxis[] = [
     'species',
@@ -57,7 +60,15 @@ export default function CollectorSheetContent({
     }
 
     const collectorSessionIds = new Set(
-        collector.sessionsBySegment.flat().map(session => session.sessionId),
+        segments
+            .flatMap(segment =>
+                getCollectorSegmentSessions(
+                    segment,
+                    site.siteId,
+                    collector.key,
+                ),
+            )
+            .map(session => session.sessionId),
     );
     const collectorSessionSpecimenCounts =
         getSessionSpecimensCountResult.data.sessions.filter(
@@ -130,10 +141,12 @@ export default function CollectorSheetContent({
                 <h3 className="text-sm font-semibold">{t('sessions')}</h3>
                 <div className="overflow-hidden rounded-md border">
                     {segments
-                        .map((segment, segmentIndex) => {
-                            const segmentSessions = collector.sessionsBySegment[
-                                segmentIndex
-                            ]!.toSorted(
+                        .map(segment => {
+                            const segmentSessions = getCollectorSegmentSessions(
+                                segment,
+                                site.siteId,
+                                collector.key,
+                            ).toSorted(
                                 (firstSession, secondSession) =>
                                     secondSession.collectionDate -
                                     firstSession.collectionDate,
