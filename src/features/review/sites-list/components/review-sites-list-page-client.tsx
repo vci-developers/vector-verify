@@ -1,7 +1,7 @@
 'use client';
 
 import { useGetUserPermissions } from '@/api/user/hooks/use-get-user-permissions';
-import { useIsUgandaProgram } from '@/lib/hooks/use-is-uganda-program';
+import { useIsNmedProgram } from '@/lib/hooks/use-is-nmed-program';
 import { useGetCollectionCycles } from '@/api/collection-cycle/hooks/use-get-collection-cycles';
 import PageShell from '@/components/layout/page-shell';
 import { Card, CardContent } from '@/components/ui/card';
@@ -54,10 +54,10 @@ export default function ReviewSitesListPageClient() {
         ? getUserPermissionsResult.data.programId
         : undefined;
 
-    const isUgandaProgram = useIsUgandaProgram(programId);
+    const isNmedProgram = useIsNmedProgram(programId);
 
     const visibleTabs = reviewTabs.filter(
-        tab => tab.value !== 'submissions' || isUgandaProgram,
+        tab => tab.value !== 'submissions' || isNmedProgram,
     );
 
     const accessibleSites = getUserPermissionsResult?.ok
