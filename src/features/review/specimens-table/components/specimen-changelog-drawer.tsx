@@ -11,10 +11,9 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import type { SpecimenChangelog } from '@/features/review/specimens-table/types/specimen-changelog';
-import { formatDateInTimezone } from '@/utils/format-date-in-timezone';
-import { ArrowRight, Microscope, Pencil, Tag, X } from 'lucide-react';
+import { Microscope, Pencil, Tag, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useSpecimenPredictionLabel } from '../hooks/use-specimen-prediction-label';
+import SpecimenChangelogTimeline from './specimen-changelog-timeline';
 
 interface SpecimenChangelogDrawerProps {
     changelog: SpecimenChangelog;
@@ -27,7 +26,6 @@ export default function SpecimenChangelogDrawer({
 }: SpecimenChangelogDrawerProps) {
     const t = useTranslations('SpecimenChangelog');
     const tCommon = useTranslations('Common');
-    const getPredictionLabel = useSpecimenPredictionLabel();
     const editsNewestFirst = [...changelog.edits].sort(
         (first, second) =>
             second.createdAt - first.createdAt || second.id - first.id,
@@ -110,152 +108,14 @@ export default function SpecimenChangelogDrawer({
                     </div>
                     <div className="space-y-8">
                         {groups.map(({ scope, label, Icon, edits }) => (
-                            <section
+                            <SpecimenChangelogTimeline
                                 key={scope}
-                                aria-labelledby={`${scope}-heading`}
-                                className="space-y-4"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Icon
-                                        className="text-primary size-5"
-                                        aria-hidden="true"
-                                    />
-                                    <h3
-                                        id={`${scope}-heading`}
-                                        className="text-base font-semibold"
-                                    >
-                                        {t(label)}
-                                    </h3>
-                                    <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium">
-                                        {edits.length}
-                                    </span>
-                                </div>
-                                <ol className="ml-2 space-y-6 border-l pl-5">
-                                    {edits.map(edit => (
-                                        <li
-                                            key={edit.id}
-                                            className="relative space-y-3"
-                                        >
-                                            <span
-                                                className="bg-background absolute top-1.5 -left-[1.61rem] size-3 rounded-full border-2"
-                                                aria-hidden="true"
-                                            />
-                                            <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-                                                <span className="text-foreground font-medium">
-                                                    {edit.reviewerName ??
-                                                        t('unknownReviewer')}
-                                                </span>
-                                                <span aria-hidden="true">
-                                                    ·
-                                                </span>
-                                                <time
-                                                    dateTime={new Date(
-                                                        edit.createdAt,
-                                                    ).toISOString()}
-                                                >
-                                                    {formatDateInTimezone(
-                                                        edit.createdAt,
-                                                        changelog.timezone,
-                                                        'MMM d, yyyy, h:mm a',
-                                                    )}
-                                                </time>
-                                                {edit.scope === 'image' && (
-                                                    <>
-                                                        <span aria-hidden="true">
-                                                            ·
-                                                        </span>
-                                                        <span>
-                                                            {edit.imageNumber !==
-                                                            null
-                                                                ? t('image', {
-                                                                      number: edit.imageNumber,
-                                                                  })
-                                                                : edit.imageId !==
-                                                                    undefined
-                                                                  ? t(
-                                                                        'imageId',
-                                                                        {
-                                                                            id: edit.imageId,
-                                                                        },
-                                                                    )
-                                                                  : t(
-                                                                        'unknownImage',
-                                                                    )}
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </p>
-                                            {edit.changes.length === 0 ? (
-                                                <p className="text-muted-foreground text-sm">
-                                                    {t('unavailableChanges')}
-                                                </p>
-                                            ) : (
-                                                <dl className="space-y-2 text-sm">
-                                                    {edit.changes.map(
-                                                        change => (
-                                                            <div
-                                                                key={
-                                                                    change.field
-                                                                }
-                                                                className={
-                                                                    scope ===
-                                                                    'image'
-                                                                        ? 'grid gap-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-3'
-                                                                        : ''
-                                                                }
-                                                            >
-                                                                {scope ===
-                                                                'image' ? (
-                                                                    <dt className="text-muted-foreground">
-                                                                        {t(
-                                                                            change.field,
-                                                                        )}
-                                                                    </dt>
-                                                                ) : (
-                                                                    <dt className="sr-only">
-                                                                        {t(
-                                                                            'specimenId',
-                                                                        )}
-                                                                    </dt>
-                                                                )}
-                                                                <dd className="flex min-w-0 flex-wrap items-center gap-2">
-                                                                    <span className="bg-destructive/10 text-destructive min-w-0 rounded-md px-2 py-1 break-words line-through">
-                                                                        {change.field ===
-                                                                        'specimenId'
-                                                                            ? change.previousValue
-                                                                            : getPredictionLabel(
-                                                                                  change.field,
-                                                                                  change.previousValue,
-                                                                              )}
-                                                                    </span>
-                                                                    <ArrowRight
-                                                                        className="text-muted-foreground size-3.5 shrink-0"
-                                                                        aria-hidden="true"
-                                                                    />
-                                                                    <span className="sr-only">
-                                                                        {t(
-                                                                            'changedTo',
-                                                                        )}
-                                                                    </span>
-                                                                    <span className="min-w-0 rounded-md bg-green-50 px-2 py-1 font-medium break-words text-green-800 dark:bg-green-950 dark:text-green-300">
-                                                                        {change.field ===
-                                                                        'specimenId'
-                                                                            ? change.value
-                                                                            : getPredictionLabel(
-                                                                                  change.field,
-                                                                                  change.value,
-                                                                              )}
-                                                                    </span>
-                                                                </dd>
-                                                            </div>
-                                                        ),
-                                                    )}
-                                                </dl>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ol>
-                            </section>
+                                scope={scope}
+                                title={t(label)}
+                                Icon={Icon}
+                                edits={edits}
+                                timezone={changelog.timezone}
+                            />
                         ))}
                     </div>
                 </div>
