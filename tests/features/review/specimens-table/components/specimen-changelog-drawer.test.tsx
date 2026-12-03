@@ -60,7 +60,6 @@ test('groups mixed history, counts events, and sorts entries newest-first', asyn
                 scope: 'specimen',
                 reviewerName: null,
                 createdAt: 1000,
-                imageNumber: null,
                 changes: [
                     {
                         field: 'specimenId',
@@ -74,7 +73,6 @@ test('groups mixed history, counts events, and sorts entries newest-first', asyn
                 scope: 'specimen',
                 reviewerName: 'Latest reviewer',
                 createdAt: 1000,
-                imageNumber: null,
                 changes: [
                     {
                         field: 'specimenId',

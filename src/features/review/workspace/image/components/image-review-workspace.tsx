@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, useCallback, useState } from 'react';
-import type { ImageLoadStatus } from '@/components/specimen/signed-specimen-image';
+import { Fragment, useState } from 'react';
 import ImageReviewDetails from './image-review-details';
 import type { Session } from '@/api/session/validation/session-schema';
 import type { Site } from '@/api/site/validation/site-schema';
@@ -20,6 +19,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import ErrorBanner from '@/components/ui/error-banner';
 import type { Specimen } from '@/api/specimen/validation/specimen-schema';
 import type { NetworkError } from '@/lib/network/network-error';
+import { orderSpecimensByHousehold } from '@/features/review/utils/household-specimens';
+import { useIsKenyaProgram } from '@/lib/hooks/use-is-kenya-program';
+import SpecimenHouseholdRows from '@/features/review/workspace/image/components/specimen-household-rows';
 
 interface ImageReviewWorkspaceProps {
     initialSpecimenId?: number;
@@ -54,6 +56,7 @@ export default function ImageReviewWorkspace({
     const t = useTranslations('ReviewImage');
     const tCommon = useTranslations('Common');
     const isReviewReadOnly = useReviewAccess() !== 'writable';
+    const isKenyaProgram = useIsKenyaProgram(site.programId);
     const [selectedSpecimenId, setSelectedSpecimenId] = useState<number | null>(
         null,
     );
@@ -64,10 +67,6 @@ export default function ImageReviewWorkspace({
     const [editingSpecimen, setEditingSpecimen] = useState<Specimen | null>(
         null,
     );
-    const [imageAvailability, setImageAvailability] = useState<{
-        specimen: Specimen;
-        status: ImageLoadStatus;
-    } | null>(null);
     const isNavigationBlocked = editingSpecimen !== null;
 
     const specimenQueryParams: GetAllSpecimensQueryParams =
@@ -96,7 +95,12 @@ export default function ImageReviewWorkspace({
               ? { status: 'error', error: getAllSpecimensResult.error }
               : {
                     status: 'success',
-                    specimens: getAllSpecimensResult.data.specimens,
+                    specimens: isKenyaProgram
+                        ? orderSpecimensByHousehold(
+                              getAllSpecimensResult.data.specimens,
+                              sessions,
+                          )
+                        : getAllSpecimensResult.data.specimens,
                 };
 
     const expectedSpecimensCount = sessions.reduce(
@@ -124,22 +128,6 @@ export default function ImageReviewWorkspace({
         specimensState.status === 'success'
             ? specimensState.specimens[specimenIndex]
             : undefined;
-    const handleImageAvailabilityChange = useCallback(
-        (status: ImageLoadStatus) => {
-            if (!currentSpecimen) return;
-            setImageAvailability(previous =>
-                previous?.specimen === currentSpecimen &&
-                previous.status === status
-                    ? previous
-                    : { specimen: currentSpecimen, status },
-            );
-        },
-        [currentSpecimen],
-    );
-    const currentImageAvailability =
-        imageAvailability?.specimen === currentSpecimen
-            ? (imageAvailability?.status ?? 'pending')
-            : 'pending';
 
     if (
         specimensState.status === 'success' &&
@@ -259,11 +247,6 @@ export default function ImageReviewWorkspace({
                                 specimen={currentSpecimen}
                                 onCurrentImageChange={setCurrentImage}
                                 navigationDisabled={isNavigationBlocked}
-                                onImageAvailabilityChange={
-                                    readOnly
-                                        ? undefined
-                                        : handleImageAvailabilityChange
-                                }
                             />
                         ) : (
                             <Fragment>
@@ -283,10 +266,14 @@ export default function ImageReviewWorkspace({
                 <Card className="lg:col-span-2">
                     <CardContent className="p-4">
                         <ImageReviewDetails
+                            key={
+                                editingSpecimen
+                                    ? `editing-${editingSpecimen.id}`
+                                    : currentImage?.id
+                            }
                             siteId={site.siteId}
                             collectionCycleId={collectionCycleId}
                             currentImage={currentImage}
-                            imageAvailability={currentImageAvailability}
                             editingSpecimen={editingSpecimen}
                             onEditSpecimenId={specimen => {
                                 if (specimen)
@@ -305,7 +292,14 @@ export default function ImageReviewWorkspace({
                                         }
                                       : { status: 'loading' }
                             }
-                        />
+                        >
+                            {isKenyaProgram && currentSpecimen && (
+                                <SpecimenHouseholdRows
+                                    specimen={currentSpecimen}
+                                    programId={site.programId}
+                                />
+                            )}
+                        </ImageReviewDetails>
                     </CardContent>
                 </Card>
             </div>
