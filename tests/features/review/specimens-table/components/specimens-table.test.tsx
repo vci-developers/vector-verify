@@ -89,6 +89,7 @@ function renderTable(
         pendingIdLogs = false,
         throwIdLogs = false,
         total = 60,
+        selectedCycleIds = [7],
         queryClient = createTestQueryClient(),
     } = {},
     specimenIdLogs: ReviewLog[] = [],
@@ -168,7 +169,7 @@ function renderTable(
                             updatedAt: 0,
                         }),
                     ]}
-                    selectedCycleIds={[7]}
+                    selectedCycleIds={selectedCycleIds}
                     locationQueryParam={{ siteId: 89 }}
                     startMonth={new Date('2026-10-01T00:00:00Z')}
                     endMonth={new Date('2026-10-01T00:00:00Z')}
@@ -345,6 +346,41 @@ test('keeps rows visible without review links when the session lookup has no mat
         ).toHaveLength(2);
     }
 });
+
+test.each([true, false])(
+    'keeps the specimen page and session lookup in the same scope (cycle selected: %s)',
+    async hasSelectedCycle => {
+        const fetchMock = renderTable({
+            selectedCycleIds: hasSelectedCycle ? [7] : [],
+        });
+        expect(
+            await screen.findAllByRole('link', { name: '1401' }),
+        ).toHaveLength(3);
+        const urls = fetchMock.mock.calls.map(
+            ([input]) => new URL(String(input), 'https://example.test'),
+        );
+        const specimenQuery = urls.find(
+            url => url.pathname === '/api/specimens',
+        )?.searchParams;
+        const sessionQuery = urls.find(
+            url => url.pathname === '/api/sessions/all',
+        )?.searchParams;
+        expect(specimenQuery?.get('collectionCycleId')).toBe(
+            hasSelectedCycle ? '7' : null,
+        );
+        expect(sessionQuery?.get('collectionCycleIds')).toBe(
+            hasSelectedCycle ? '7' : null,
+        );
+        for (const query of [specimenQuery, sessionQuery]) {
+            expect(query?.get('startDate')).toBe(
+                hasSelectedCycle ? null : '2026-10-01',
+            );
+            expect(query?.get('endDate')).toBe(
+                hasSelectedCycle ? null : '2026-10-31',
+            );
+        }
+    },
+);
 
 test('shows cycle numbers and default filter labels', async () => {
     renderTable();

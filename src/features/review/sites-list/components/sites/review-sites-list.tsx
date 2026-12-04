@@ -84,11 +84,16 @@ export default function ReviewSitesList({
     const startDate = format(startOfMonth(startMonth), 'yyyy-MM-dd');
     const endDate = format(endOfMonth(endMonth), 'yyyy-MM-dd');
 
+    const collectionCycleIds =
+        selectedCycleIds.length > 0
+            ? selectedCycleIds
+            : collectionCycles.map(cycle => cycle.id);
     const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =
         useGetAllSessions({
             ...buildSiteFilter(locationQueryParam),
-            startDate,
-            endDate,
+            ...(collectionCycleIds.length > 0
+                ? { collectionCycleIds }
+                : { startDate, endDate }),
             type: 'SURVEILLANCE',
         });
 

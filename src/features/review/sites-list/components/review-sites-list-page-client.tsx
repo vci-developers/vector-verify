@@ -177,7 +177,20 @@ export default function ReviewSitesListPageClient() {
 
                             <Separator />
 
-                            {activeTab === 'sessions' ? (
+                            {isGetCollectionCyclesPending ? (
+                                <SkeletonList
+                                    count={5}
+                                    height="xl"
+                                    width="full"
+                                />
+                            ) : !getCollectionCyclesResult?.ok ? (
+                                <ErrorBanner
+                                    message={
+                                        getCollectionCyclesResult?.error
+                                            .message || t('somethingWentWrong')
+                                    }
+                                />
+                            ) : activeTab === 'sessions' ? (
                                 programId !== undefined && (
                                     <SessionsTable
                                         programId={programId}
@@ -216,25 +229,15 @@ export default function ReviewSitesListPageClient() {
                                     </p>
                                 </div>
                             ) : activeTab === 'sites-list' ? (
-                                isGetCollectionCyclesPending ? (
-                                    <SkeletonList
-                                        count={5}
-                                        height="xl"
-                                        width="full"
-                                    />
-                                ) : (
-                                    <ReviewSitesList
-                                        sites={descendantsOfSelectedLocation}
-                                        locationQueryParam={locationQueryParam}
-                                        startMonth={startMonth}
-                                        endMonth={endMonth}
-                                        collectionCycles={collectionCycles}
-                                        selectedCycleIds={selectedCycleIds}
-                                        selectedReviewStates={
-                                            selectedReviewStates
-                                        }
-                                    />
-                                )
+                                <ReviewSitesList
+                                    sites={descendantsOfSelectedLocation}
+                                    locationQueryParam={locationQueryParam}
+                                    startMonth={startMonth}
+                                    endMonth={endMonth}
+                                    collectionCycles={collectionCycles}
+                                    selectedCycleIds={selectedCycleIds}
+                                    selectedReviewStates={selectedReviewStates}
+                                />
                             ) : (
                                 <ReviewDhis2Dashboard
                                     sites={descendantsOfSelectedLocation}

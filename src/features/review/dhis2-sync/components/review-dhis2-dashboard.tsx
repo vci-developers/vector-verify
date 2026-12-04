@@ -9,7 +9,6 @@ import {
     type LocationQueryParam,
 } from '@/lib/location/location-query';
 import type { CollectionCycle } from '@/api/collection-cycle/validation/collection-cycle-schema';
-import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { useGetAllSessions } from '@/api/session/hooks/use-get-all-sessions';
 import { buildReviewSegments } from '../../sites-list/utils/build-review-segments';
 import { SkeletonList } from '@/components/ui/skeleton-list';
@@ -46,21 +45,26 @@ export default function ReviewDhis2Dashboard({
     selectedCycleIds,
 }: ReviewDhis2DashboardProps) {
     const t = useTranslations('Dhis2Submissions');
+    const tCycle = useTranslations('CollectionCycle');
     const queryClient = useQueryClient();
     const { mutate: createDhis2SyncTask } = usePostDhis2SyncTask();
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isSitesIrsDialogOpen, setIsSitesIrsDialogOpen] = useState(false);
 
-    const startDate = format(startOfMonth(startMonth), 'yyyy-MM-dd');
-    const endDate = format(endOfMonth(endMonth), 'yyyy-MM-dd');
-
+    const collectionCycleIds =
+        selectedCycleIds.length > 0
+            ? selectedCycleIds
+            : collectionCycles.map(cycle => cycle.id);
+    const hasCycles = collectionCycles.length > 0;
     const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =
-        useGetAllSessions({
-            ...buildSiteFilter(locationQueryParam),
-            startDate,
-            endDate,
-            type: 'SURVEILLANCE',
-        });
+        useGetAllSessions(
+            {
+                ...buildSiteFilter(locationQueryParam),
+                collectionCycleIds,
+                type: 'SURVEILLANCE',
+            },
+            { enabled: hasCycles },
+        );
 
     const [selectedSiteRowKeys, setSelectedSiteRowKeys] = useState<Set<string>>(
         new Set(),
@@ -189,7 +193,11 @@ export default function ReviewDhis2Dashboard({
                 />
             </div>
 
-            {isGetAllSessionsPending || !getAllSessionsResult ? (
+            {sites.length === 0 ? (
+                <EmptyBanner message={t('noSites')} />
+            ) : !hasCycles ? (
+                <EmptyBanner message={tCycle('noCyclesFound')} />
+            ) : isGetAllSessionsPending || !getAllSessionsResult ? (
                 <SkeletonList count={5} height="xl" width="full" />
             ) : !getAllSessionsResult.ok ? (
                 <ErrorBanner
@@ -197,8 +205,6 @@ export default function ReviewDhis2Dashboard({
                         getAllSessionsResult.error.message || t('sessionsError')
                     }
                 />
-            ) : sites.length === 0 ? (
-                <EmptyBanner message={t('noSites')} />
             ) : (
                 <div className="space-y-2">
                     {cycleSubmissionGroups.map(group => (
