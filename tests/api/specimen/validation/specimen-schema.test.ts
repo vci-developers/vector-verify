@@ -7,6 +7,9 @@ const baseSpecimen = {
     sessionId: 1867,
     thumbnailUrl: null,
     thumbnailImageId: null,
+    morphSpecies: null,
+    morphSex: null,
+    morphAbdomenStatus: null,
     thumbnailImage: null,
 };
 

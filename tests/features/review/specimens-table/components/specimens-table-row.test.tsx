@@ -38,6 +38,9 @@ test.each(['', null, undefined, 'populated'] as const)(
             sessionId: 1401,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage:
                 value === undefined
                     ? null
@@ -121,6 +124,9 @@ test.each(['modern', 'legacy', 'missing', 'unnamed'] as const)(
             sessionId: session.sessionId,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage: null,
             images: [],
         });
@@ -215,6 +221,9 @@ test.each(['assigned', 'month-based', 'unassigned'] as const)(
             sessionId: session.sessionId,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage: null,
             images: [],
         });
@@ -279,13 +288,16 @@ test.each(['assigned', 'month-based', 'unassigned'] as const)(
     },
 );
 
-test('shows the molecular species with an edit button', () => {
+test('shows the lab results with edit buttons', () => {
     const specimen = specimenSchema.parse({
         id: 7,
         specimenId: 'CMS007',
         sessionId: 1401,
         thumbnailUrl: null,
         thumbnailImageId: null,
+        morphSpecies: 'Anopheles funestus',
+        morphSex: 'Female',
+        morphAbdomenStatus: 'Gravid',
         thumbnailImage: null,
         molecularSpecies: 'An. arabiensis',
         images: [],
@@ -310,7 +322,14 @@ test('shows the molecular species with an edit button', () => {
             </NextIntlClientProvider>
         </QueryClientProvider>,
     );
-    expect(screen.getAllByRole('cell')[9]).toHaveTextContent('An. arabiensis');
+    const cells = screen.getAllByRole('cell');
+    expect(cells[9]).toHaveTextContent('Anopheles funestus');
+    expect(cells[10]).toHaveTextContent('Female');
+    expect(cells[11]).toHaveTextContent('Gravid');
+    expect(
+        screen.getByRole('button', { name: 'Edit morph for specimen CMS007' }),
+    ).toBeInTheDocument();
+    expect(cells[13]).toHaveTextContent('An. arabiensis');
     expect(
         screen.getByRole('button', {
             name: 'Edit molecular species for specimen CMS007',

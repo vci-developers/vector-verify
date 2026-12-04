@@ -13,6 +13,9 @@ export const specimenSchema = z.object({
     images: z.array(specimenImageSchema).optional(),
     expectedImages: z.number().optional(),
     molecularSpecies: z.string().nullable().optional(),
+    morphSpecies: z.string().nullable(),
+    morphSex: z.string().nullable(),
+    morphAbdomenStatus: z.string().nullable(),
     thumbnailImage: specimenImageSchema.nullable(),
     session: sessionSchema.optional(),
 });

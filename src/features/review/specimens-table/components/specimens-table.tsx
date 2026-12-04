@@ -216,9 +216,11 @@ function SpecimensTableContent({
         'abdomenStatus',
         'images',
         'changes',
+        'morph',
         'molecularSpecies',
         'review',
     ] as const;
+    const morphColumns = ['species', 'sex', 'abdomenStatus', 'edit'] as const;
     return (
         <div className="flex flex-col space-y-4">
             <Input
@@ -301,6 +303,13 @@ function SpecimensTableContent({
                                     {columns.map(column => (
                                         <TableHead
                                             key={column}
+                                            {...(column === 'morph'
+                                                ? {
+                                                      colSpan:
+                                                          morphColumns.length,
+                                                      className: 'border-x',
+                                                  }
+                                                : { rowSpan: 2 })}
                                             aria-sort={
                                                 column === 'specimen'
                                                     ? specimenAriaSort
@@ -326,6 +335,16 @@ function SpecimensTableContent({
                                             ) : (
                                                 t(column)
                                             )}
+                                        </TableHead>
+                                    ))}
+                                </TableRow>
+                                <TableRow>
+                                    {morphColumns.map(morphColumn => (
+                                        <TableHead
+                                            key={morphColumn}
+                                            className="first:border-l last:border-r"
+                                        >
+                                            {t(morphColumn)}
                                         </TableHead>
                                     ))}
                                 </TableRow>

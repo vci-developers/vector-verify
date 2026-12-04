@@ -44,6 +44,37 @@ test('rejects a molecular species over 255 characters', () => {
     ).toBe(false);
 });
 
+test('accepts morph values on their own', () => {
+    expect(
+        putSpecimenByIdRequestSchema.parse({
+            morphSpecies: 'Anopheles gambiae',
+            morphSex: 'Female',
+            morphAbdomenStatus: null,
+        }),
+    ).toEqual({
+        morphSpecies: 'Anopheles gambiae',
+        morphSex: 'Female',
+        morphAbdomenStatus: null,
+    });
+});
+
+test.each([
+    ['morphSpecies', 255],
+    ['morphSex', 50],
+    ['morphAbdomenStatus', 100],
+])('rejects %s over %i characters', (field, maxLength) => {
+    expect(
+        putSpecimenByIdRequestSchema.safeParse({
+            [field]: 'a'.repeat(maxLength),
+        }).success,
+    ).toBe(true);
+    expect(
+        putSpecimenByIdRequestSchema.safeParse({
+            [field]: 'a'.repeat(maxLength + 1),
+        }).success,
+    ).toBe(false);
+});
+
 test('validates the documented message and specimen response', () => {
     const response = {
         message: 'Specimen updated',
@@ -53,6 +84,9 @@ test('validates the documented message and specimen response', () => {
             sessionId: 4,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage: null,
             molecularSpecies: null,
         },

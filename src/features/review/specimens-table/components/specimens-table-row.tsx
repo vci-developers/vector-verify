@@ -15,6 +15,7 @@ import { getSiteDisplayName } from '@/lib/location/get-site-display-name';
 import { useTranslations } from 'next-intl';
 import { useSpecimenPredictionLabel } from '../hooks/use-specimen-prediction-label';
 import MolecularSpeciesEditor from './molecular-species-editor';
+import MorphEditor from './morph-editor';
 
 interface SpecimensTableRowProps {
     specimen: Specimen;
@@ -100,6 +101,21 @@ export default function SpecimensTableRow({
                         )}
                     />
                 )}
+            </TableCell>
+            <TableCell className="border-l">
+                {specimen.morphSpecies || '—'}
+            </TableCell>
+            <TableCell>
+                {getPredictionLabel('sex', specimen.morphSex)}
+            </TableCell>
+            <TableCell>
+                {getPredictionLabel(
+                    'abdomenStatus',
+                    specimen.morphAbdomenStatus,
+                )}
+            </TableCell>
+            <TableCell className="border-r">
+                <MorphEditor specimen={specimen} />
             </TableCell>
             <TableCell>
                 <MolecularSpeciesEditor specimen={specimen} />

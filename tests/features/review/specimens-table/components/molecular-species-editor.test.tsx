@@ -25,6 +25,9 @@ const specimen = specimenSchema.parse({
     sessionId: 1401,
     thumbnailUrl: null,
     thumbnailImageId: null,
+    morphSpecies: null,
+    morphSex: null,
+    morphAbdomenStatus: null,
     thumbnailImage: null,
     molecularSpecies: 'An. gambiae',
 });
