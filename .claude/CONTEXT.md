@@ -375,8 +375,8 @@ tag
 Annotation. _Avoid_: Task (alone, ambiguous)
 
 **Morph Classification**: The label a VCO assigns to a specimen based on
-physical morphology (e.g. wing venation, structural features). One of two
-classification types recorded per annotation. _Avoid_: Morphological
+physical morphology (e.g. wing venation, structural features). Recorded per
+specimen as morph species, sex, and abdomen status. _Avoid_: Morphological
 
 **Visual Classification**: The label a VCO assigns based on direct visual
 inspection of the specimen image. One of two classification types recorded per
