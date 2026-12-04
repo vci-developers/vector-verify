@@ -2,11 +2,6 @@ import type { SpecimenImage } from '@/api/specimen-image/validation/specimen-ima
 import type { Specimen } from '@/api/specimen/validation/specimen-schema';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { cn } from '@/utils/cn';
 import { formatDateInTimezone } from '@/utils/format-date-in-timezone';
 import { AlertCircle, Pencil } from 'lucide-react';
@@ -16,13 +11,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Fragment } from 'react/jsx-runtime';
 import { useGetAllReviewLogs } from '@/api/review-log/hooks/use-get-all-review-logs';
 import ErrorBanner from '@/components/ui/error-banner';
-import type { ReviewLog } from '@/api/review-log/validation/review-log-schema';
 import PredictionRow from '@/features/review/workspace/image/components/prediction-row';
 import PredictionEditForm from '@/features/review/workspace/image/components/prediction-edit-form';
 import { isThumbnailImage } from '@/lib/specimen/is-thumbnail-image';
 import { Button } from '@/components/ui/button';
 import { useState, type ReactNode } from 'react';
-import type { ImageLoadStatus } from '@/components/specimen/signed-specimen-image';
 import { getLatestPredictionEditLog } from '../utils/get-latest-prediction-edit-log';
 import { getSpecimenIdEditHistory } from '@/features/review/workspace/image/utils/get-specimen-id-edit-history';
 import SpecimenIdEditForm from './specimen-id-edit-form';
@@ -32,9 +25,10 @@ type DetailsState =
     | { status: 'error' }
     | { status: 'success'; specimen: Specimen };
 
-interface DetailsContentProps {
+interface ImageReviewDetailsProps {
+    siteId: number;
+    collectionCycleId?: number;
     currentImage: SpecimenImage | null;
-    imageAvailability: ImageLoadStatus;
     editingSpecimen: Specimen | null;
     onEditSpecimenId: (specimen: Specimen | null) => void;
     timezone: string | null;
@@ -43,17 +37,19 @@ interface DetailsContentProps {
     children?: ReactNode;
 }
 
-interface ImageReviewDetailsProps extends DetailsContentProps {
-    siteId: number;
-    collectionCycleId?: number;
-}
-
 export default function ImageReviewDetails({
     siteId,
     collectionCycleId,
-    ...contentProps
+    currentImage,
+    editingSpecimen,
+    onEditSpecimenId,
+    timezone,
+    readOnly,
+    state,
+    children,
 }: ImageReviewDetailsProps) {
     const t = useTranslations('ReviewImage');
+    const [isEditing, setIsEditing] = useState(false);
     const { data: predictionResult, isError: isPredictionError } =
         useGetAllReviewLogs({
             siteId,
@@ -72,55 +68,6 @@ export default function ImageReviewDetails({
         isSpecimenIdError ||
         predictionResult?.ok === false ||
         specimenIdResult?.ok === false;
-    const { currentImage, editingSpecimen } = contentProps;
-
-    // Reset the editor on image changes without remounting the log queries.
-    return (
-        <>
-            {hasReviewLogsError && (
-                <div className="mb-4">
-                    <ErrorBanner message={t('reviewLogsError')} />
-                </div>
-            )}
-            <DetailsContent
-                key={
-                    editingSpecimen
-                        ? `editing-${editingSpecimen.id}`
-                        : currentImage?.id
-                }
-                {...contentProps}
-                predictionLogs={
-                    predictionResult?.ok
-                        ? predictionResult.data.logs
-                        : undefined
-                }
-                specimenIdLogs={
-                    specimenIdResult?.ok
-                        ? specimenIdResult.data.logs
-                        : undefined
-                }
-            />
-        </>
-    );
-}
-
-function DetailsContent({
-    currentImage,
-    predictionLogs,
-    specimenIdLogs,
-    imageAvailability,
-    editingSpecimen,
-    onEditSpecimenId,
-    timezone,
-    readOnly,
-    state,
-    children,
-}: DetailsContentProps & {
-    predictionLogs: ReviewLog[] | undefined;
-    specimenIdLogs: ReviewLog[] | undefined;
-}) {
-    const t = useTranslations('ReviewImage');
-    const [isEditing, setIsEditing] = useState(false);
 
     const isCurrentImageThumbnail =
         state.status === 'success' &&
@@ -173,12 +120,18 @@ function DetailsContent({
     }
 
     const latestEditLog =
-        currentImage && predictionLogs
-            ? getLatestPredictionEditLog(predictionLogs, currentImage.id)
+        currentImage && predictionResult?.ok
+            ? getLatestPredictionEditLog(
+                  predictionResult.data.logs,
+                  currentImage.id,
+              )
             : undefined;
     const specimenIdEditHistory =
-        state.status === 'success' && specimenIdLogs
-            ? getSpecimenIdEditHistory(specimenIdLogs, state.specimen.id)
+        state.status === 'success' && specimenIdResult?.ok
+            ? getSpecimenIdEditHistory(
+                  specimenIdResult.data.logs,
+                  state.specimen.id,
+              )
             : undefined;
     const isEdited = latestEditLog !== undefined;
     const editorName = latestEditLog?.performedBy
@@ -186,7 +139,6 @@ function DetailsContent({
           t('unknownUser', { userId: latestEditLog.performedBy.userId }))
         : null;
     const canEdit = !readOnly && state.status === 'success';
-    const isCheckingImages = imageAvailability === 'pending';
     const specimenIdEditor =
         specimenIdEditHistory?.latestEditLog.performedBy?.name ??
         t('unknownSpecimenIdEditor');
@@ -234,6 +186,9 @@ function DetailsContent({
 
     return (
         <div className="space-y-4">
+            {hasReviewLogsError && (
+                <ErrorBanner message={t('reviewLogsError')} />
+            )}
             <div className="space-y-2">
                 <div className="flex items-center gap-2">
                     <p className="text-muted-foreground text-sm uppercase">
@@ -246,38 +201,20 @@ function DetailsContent({
                         isCurrentImageThumbnail &&
                         !editingSpecimen &&
                         !isEditing && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <span
-                                        className="ml-auto"
-                                        tabIndex={
-                                            isCheckingImages ? 0 : undefined
-                                        }
-                                    >
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            aria-label={t('editSpecimenId')}
-                                            disabled={isCheckingImages}
-                                            onClick={() => {
-                                                if (state.status === 'success')
-                                                    onEditSpecimenId(
-                                                        state.specimen,
-                                                    );
-                                            }}
-                                        >
-                                            <Pencil className="h-4 w-4" />
-                                            {t('edit')}
-                                        </Button>
-                                    </span>
-                                </TooltipTrigger>
-                                {isCheckingImages && (
-                                    <TooltipContent>
-                                        {t('checkingImages')}
-                                    </TooltipContent>
-                                )}
-                            </Tooltip>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="ml-auto"
+                                aria-label={t('editSpecimenId')}
+                                onClick={() => {
+                                    if (state.status === 'success')
+                                        onEditSpecimenId(state.specimen);
+                                }}
+                            >
+                                <Pencil className="h-4 w-4" />
+                                {t('edit')}
+                            </Button>
                         )}
                 </div>
                 {editingSpecimen ? (
@@ -287,8 +224,7 @@ function DetailsContent({
                             canEdit &&
                             isCurrentImageThumbnail &&
                             state.status === 'success' &&
-                            state.specimen.id === editingSpecimen.id &&
-                            !isCheckingImages
+                            state.specimen.id === editingSpecimen.id
                         }
                         onClose={() => onEditSpecimenId(null)}
                     />
@@ -302,11 +238,6 @@ function DetailsContent({
                         width="md"
                         variant={skeletonVariant}
                     />
-                )}
-                {editingSpecimen && isCheckingImages && (
-                    <p className="text-muted-foreground text-xs" role="status">
-                        {t('checkingImages')}
-                    </p>
                 )}
                 {specimenIdEditHistory && (
                     <div className="text-muted-foreground space-y-1 text-xs">
