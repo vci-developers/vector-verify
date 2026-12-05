@@ -10,6 +10,8 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import SpecimensTableRow from '@/features/review/specimens-table/components/specimens-table-row';
 import defaultMessages from '../../../../../messages/en.json';
 import { createReviewLog } from '../../../../helpers/create-review-log';
+import { createTestQueryClient } from '../../../../helpers/create-query-client';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 const messages = {
     ...defaultMessages,
@@ -36,6 +38,9 @@ test.each(['', null, undefined, 'populated'] as const)(
             sessionId: 1401,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage:
                 value === undefined
                     ? null
@@ -52,22 +57,24 @@ test.each(['', null, undefined, 'populated'] as const)(
             images: [],
         });
         render(
-            <NextIntlClientProvider
-                locale="en"
-                timeZone="UTC"
-                messages={messages}
-            >
-                <Table>
-                    <TableBody>
-                        <SpecimensTableRow
-                            specimen={specimen}
-                            reviewLogs={[]}
-                            reviewLogsError={false}
-                            hasCollectionCycles={false}
-                        />
-                    </TableBody>
-                </Table>
-            </NextIntlClientProvider>,
+            <QueryClientProvider client={createTestQueryClient()}>
+                <NextIntlClientProvider
+                    locale="en"
+                    timeZone="UTC"
+                    messages={messages}
+                >
+                    <Table>
+                        <TableBody>
+                            <SpecimensTableRow
+                                specimen={specimen}
+                                reviewLogs={[]}
+                                reviewLogsError={false}
+                                hasCollectionCycles={false}
+                            />
+                        </TableBody>
+                    </Table>
+                </NextIntlClientProvider>
+            </QueryClientProvider>,
         );
         const cells = screen.getAllByRole('cell');
         expect(cells[0]).toHaveTextContent(
@@ -81,6 +88,7 @@ test.each(['', null, undefined, 'populated'] as const)(
             populated ? 'Translated unfed' : '—',
         );
         expect(cells[7]).toHaveTextContent('0');
+        expect(cells[9]).toHaveTextContent('—');
         expect(
             screen.queryByRole('link', { name: '1401' }),
         ).not.toBeInTheDocument();
@@ -116,6 +124,9 @@ test.each(['modern', 'legacy', 'missing', 'unnamed'] as const)(
             sessionId: session.sessionId,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage: null,
             images: [],
         });
@@ -140,37 +151,41 @@ test.each(['modern', 'legacy', 'missing', 'unnamed'] as const)(
                     ? '90'
                     : '—';
         render(
-            <NextIntlClientProvider
-                locale="en"
-                timeZone="UTC"
-                messages={messages}
-            >
-                <Table>
-                    <TableBody>
-                        <SpecimensTableRow
-                            specimen={specimen}
-                            session={session}
-                            site={site}
-                            reviewLogs={[
-                                createReviewLog({
-                                    specimenId: 7,
-                                    siteId: 90,
-                                    createdAt: 0,
-                                }),
-                            ]}
-                            reviewLogsError={false}
-                            hasCollectionCycles
-                        />
-                    </TableBody>
-                </Table>
-            </NextIntlClientProvider>,
+            <QueryClientProvider client={createTestQueryClient()}>
+                <NextIntlClientProvider
+                    locale="en"
+                    timeZone="UTC"
+                    messages={messages}
+                >
+                    <Table>
+                        <TableBody>
+                            <SpecimensTableRow
+                                specimen={specimen}
+                                session={session}
+                                site={site}
+                                reviewLogs={[
+                                    createReviewLog({
+                                        specimenId: 7,
+                                        siteId: 90,
+                                        createdAt: 0,
+                                    }),
+                                ]}
+                                reviewLogsError={false}
+                                hasCollectionCycles
+                            />
+                        </TableBody>
+                    </Table>
+                </NextIntlClientProvider>
+            </QueryClientProvider>,
         );
         expect(screen.getAllByRole('cell')[3]).toHaveTextContent(
             expectedSiteLabel,
         );
-        await userEvent
-            .setup()
-            .click(screen.getByRole('button', { name: /CMS007/ }));
+        await userEvent.setup().click(
+            screen.getByRole('button', {
+                name: /^View .* for specimen CMS007$/,
+            }),
+        );
         expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
             `Session 1401 · ${expectedSiteLabel}`,
         );
@@ -206,33 +221,38 @@ test.each(['assigned', 'month-based', 'unassigned'] as const)(
             sessionId: session.sessionId,
             thumbnailUrl: null,
             thumbnailImageId: null,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage: null,
             images: [],
         });
         render(
-            <NextIntlClientProvider
-                locale="en"
-                timeZone="UTC"
-                messages={messages}
-            >
-                <TooltipProvider>
-                    <Table>
-                        <TableBody>
-                            <SpecimensTableRow
-                                specimen={specimen}
-                                session={session}
-                                reviewLogs={[]}
-                                reviewLogsError={false}
-                                hasCollectionCycles={kind !== 'month-based'}
-                                cycleNumber={
-                                    kind === 'assigned' ? 8 : undefined
-                                }
-                                timezone="Africa/Kampala"
-                            />
-                        </TableBody>
-                    </Table>
-                </TooltipProvider>
-            </NextIntlClientProvider>,
+            <QueryClientProvider client={createTestQueryClient()}>
+                <NextIntlClientProvider
+                    locale="en"
+                    timeZone="UTC"
+                    messages={messages}
+                >
+                    <TooltipProvider>
+                        <Table>
+                            <TableBody>
+                                <SpecimensTableRow
+                                    specimen={specimen}
+                                    session={session}
+                                    reviewLogs={[]}
+                                    reviewLogsError={false}
+                                    hasCollectionCycles={kind !== 'month-based'}
+                                    cycleNumber={
+                                        kind === 'assigned' ? 8 : undefined
+                                    }
+                                    timezone="Africa/Kampala"
+                                />
+                            </TableBody>
+                        </Table>
+                    </TooltipProvider>
+                </NextIntlClientProvider>
+            </QueryClientProvider>,
         );
         expect(screen.getAllByRole('cell')[0]).toHaveTextContent(
             kind === 'assigned' ? /^Cycle 8$/ : /^Unassigned$/,
@@ -267,3 +287,52 @@ test.each(['assigned', 'month-based', 'unassigned'] as const)(
         }
     },
 );
+
+test('shows the lab results with edit buttons', () => {
+    const specimen = specimenSchema.parse({
+        id: 7,
+        specimenId: 'CMS007',
+        sessionId: 1401,
+        thumbnailUrl: null,
+        thumbnailImageId: null,
+        morphSpecies: 'Anopheles funestus',
+        morphSex: 'Female',
+        morphAbdomenStatus: 'Gravid',
+        thumbnailImage: null,
+        molecularSpecies: 'An. arabiensis',
+        images: [],
+    });
+    render(
+        <QueryClientProvider client={createTestQueryClient()}>
+            <NextIntlClientProvider
+                locale="en"
+                timeZone="UTC"
+                messages={messages}
+            >
+                <Table>
+                    <TableBody>
+                        <SpecimensTableRow
+                            specimen={specimen}
+                            reviewLogs={[]}
+                            reviewLogsError={false}
+                            hasCollectionCycles={false}
+                        />
+                    </TableBody>
+                </Table>
+            </NextIntlClientProvider>
+        </QueryClientProvider>,
+    );
+    const cells = screen.getAllByRole('cell');
+    expect(cells[9]).toHaveTextContent('Anopheles funestus');
+    expect(cells[10]).toHaveTextContent('Female');
+    expect(cells[11]).toHaveTextContent('Gravid');
+    expect(
+        screen.getByRole('button', { name: 'Edit morph for specimen CMS007' }),
+    ).toBeInTheDocument();
+    expect(cells[13]).toHaveTextContent('An. arabiensis');
+    expect(
+        screen.getByRole('button', {
+            name: 'Edit molecular species for specimen CMS007',
+        }),
+    ).toBeInTheDocument();
+});

@@ -18,6 +18,9 @@ const responseBody = {
         sessionId: 4,
         thumbnailUrl: null,
         thumbnailImageId: null,
+        morphSpecies: null,
+        morphSex: null,
+        morphAbdomenStatus: null,
         thumbnailImage: null,
     },
 };

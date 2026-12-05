@@ -52,6 +52,9 @@ const specimens = [7, 8, 9].map(id =>
         sessionId: session.sessionId,
         thumbnailUrl: null,
         thumbnailImageId: null,
+        morphSpecies: null,
+        morphSex: null,
+        morphAbdomenStatus: null,
         thumbnailImage: null,
         images: [],
     }),
@@ -335,7 +338,7 @@ test('refreshes the shared log cache after a prediction edit when returning with
 test('keeps rows visible without review links when the session lookup has no match', async () => {
     renderTable({ missingSession: true });
     await screen.findByText('CMS007');
-    const rows = screen.getAllByRole('row').slice(1);
+    const rows = screen.getAllByRole('row').slice(2);
     expect(rows).toHaveLength(3);
     for (const row of rows) {
         expect(within(row).getByText('1401')).toBeInTheDocument();
@@ -535,7 +538,7 @@ test('sorts the specimen column through the backend and supports ascending, desc
     expect(
         screen
             .getAllByRole('row')
-            .slice(1)
+            .slice(2)
             .map(row => within(row).getAllByRole('cell')[1]?.textContent),
     ).toEqual(['CMS009', 'CMS008', 'CMS007']);
     expect(
@@ -555,7 +558,7 @@ test('sorts the specimen column through the backend and supports ascending, desc
     expect(
         screen
             .getAllByRole('row')
-            .slice(1)
+            .slice(2)
             .map(row => within(row).getAllByRole('cell')[1]?.textContent),
     ).toEqual(['CMS007', 'CMS008', 'CMS009']);
 });

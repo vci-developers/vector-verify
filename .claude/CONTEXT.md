@@ -375,12 +375,18 @@ tag
 Annotation. _Avoid_: Task (alone, ambiguous)
 
 **Morph Classification**: The label a VCO assigns to a specimen based on
-physical morphology (e.g. wing venation, structural features). One of two
-classification types recorded per annotation. _Avoid_: Morphological
+physical morphology (e.g. wing venation, structural features). Recorded per
+specimen as morph species, sex, and abdomen status. _Avoid_: Morphological
 
 **Visual Classification**: The label a VCO assigns based on direct visual
 inspection of the specimen image. One of two classification types recorded per
 annotation. _Avoid_: Image-based
+
+**Molecular Species**: The species a lab confirms for a specimen by molecular
+test (e.g. PCR). Recorded per specimen in the Specimens view, editable at any
+time, including after Review is complete; editing it never changes review state.
+Free text, since lab results name sibling species finer than the prediction
+species list. Editable under View-Only Access. _Avoid_: PCR result, lab species
 
 **Original Prediction**: The species, sex, and abdomen status the model assigned
 to a specimen image at upload, before any VCO edit. Never changes. Anything that

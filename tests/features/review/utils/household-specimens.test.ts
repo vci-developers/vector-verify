@@ -22,6 +22,9 @@ function buildSpecimen(
         sessionUnitId,
         thumbnailUrl: null,
         thumbnailImageId: null,
+        morphSpecies: null,
+        morphSex: null,
+        morphAbdomenStatus: null,
         thumbnailImage: null,
     });
 }
