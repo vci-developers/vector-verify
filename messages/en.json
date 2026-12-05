@@ -222,7 +222,9 @@
         "sitesListTab": "SITES LIST",
         "submissionsTab": "SUBMISSIONS",
         "sessionsTab": "SESSIONS",
-        "specimensTab": "SPECIMENS"
+        "specimensTab": "SPECIMENS",
+        "specimenCycleOutsideRange": "The selected collection cycle is not available in this month range.",
+        "clearCycleFilter": "Clear cycle filter"
     },
     "ReviewSitesList": {
         "needsReview": "Needs Review",

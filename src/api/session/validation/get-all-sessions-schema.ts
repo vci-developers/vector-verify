@@ -13,7 +13,6 @@ export const getAllSessionsQueryParamsSchema = z
         programId: z.coerce.number().optional(),
         startDate: z.string().optional(),
         endDate: z.string().optional(),
-        collectionCycleId: z.coerce.number().optional(),
         collectionCycleIds: arrayQueryParamSchema.optional(),
         state: sessionStateSchema.optional(),
         type: sessionTypeSchema.optional(),
