@@ -83,13 +83,11 @@ test('rejects a stale specimen cycle from the URL and lets the user clear it', a
     );
     expect(specimenRequests).toHaveLength(0);
 
-    await userEvent
-        .setup()
-        .click(
-            screen.getByRole('button', {
-                name: messages.Review.clearCycleFilter,
-            }),
-        );
+    await userEvent.setup().click(
+        screen.getByRole('button', {
+            name: messages.Review.clearCycleFilter,
+        }),
+    );
     expect(await screen.findByText('0 specimens')).toBeInTheDocument();
     expect(specimenRequests[0]?.get('collectionCycleId')).toBeNull();
     expect(specimenRequests[0]?.get('startDate')).toBe('2026-10-01');
