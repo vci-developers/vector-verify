@@ -11,10 +11,9 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import type { SpecimenChangelog } from '@/features/review/specimens-table/types/specimen-changelog';
-import { formatDateInTimezone } from '@/utils/format-date-in-timezone';
-import { ArrowRight, Pencil, X } from 'lucide-react';
+import { Microscope, Pencil, Tag, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useSpecimenPredictionLabel } from '../hooks/use-specimen-prediction-label';
+import SpecimenChangelogTimeline from './specimen-changelog-timeline';
 
 interface SpecimenChangelogDrawerProps {
     changelog: SpecimenChangelog;
@@ -27,11 +26,24 @@ export default function SpecimenChangelogDrawer({
 }: SpecimenChangelogDrawerProps) {
     const t = useTranslations('SpecimenChangelog');
     const tCommon = useTranslations('Common');
-    const getPredictionLabel = useSpecimenPredictionLabel();
     const editsNewestFirst = [...changelog.edits].sort(
         (first, second) =>
             second.createdAt - first.createdAt || second.id - first.id,
     );
+    const groups = [
+        {
+            scope: 'specimen' as const,
+            label: 'specimenId',
+            Icon: Tag,
+            edits: editsNewestFirst.filter(edit => edit.scope === 'specimen'),
+        },
+        {
+            scope: 'image' as const,
+            label: 'predictions',
+            Icon: Microscope,
+            edits: editsNewestFirst.filter(edit => edit.scope === 'image'),
+        },
+    ].filter(group => group.edits.length > 0);
 
     if (editsNewestFirst.length === 0) {
         return (
@@ -94,89 +106,18 @@ export default function SpecimenChangelogDrawer({
                             {t('timezone', { timezone: changelog.timezone })}
                         </p>
                     </div>
-                    <ol className="space-y-6">
-                        {editsNewestFirst.map(edit => (
-                            <li key={edit.id} className="space-y-3">
-                                <div className="space-y-1">
-                                    <h3 className="text-sm font-medium">
-                                        {edit.reviewerName ??
-                                            t('unknownReviewer')}
-                                    </h3>
-                                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-                                        <time
-                                            dateTime={new Date(
-                                                edit.createdAt,
-                                            ).toISOString()}
-                                        >
-                                            {formatDateInTimezone(
-                                                edit.createdAt,
-                                                changelog.timezone,
-                                                'MMM d, yyyy, h:mm a',
-                                            )}
-                                        </time>
-                                        <span aria-hidden="true">·</span>
-                                        <span>
-                                            {edit.scope === 'specimen'
-                                                ? t('specimenDetails')
-                                                : edit.imageNumber !== null
-                                                  ? t('image', {
-                                                        number: edit.imageNumber,
-                                                    })
-                                                  : edit.imageId !== undefined
-                                                    ? t('imageId', {
-                                                          id: edit.imageId,
-                                                      })
-                                                    : t('unknownImage')}
-                                        </span>
-                                    </p>
-                                </div>
-                                {edit.changes.length === 0 && (
-                                    <p className="text-muted-foreground text-sm">
-                                        {t('unavailableChanges')}
-                                    </p>
-                                )}
-                                <dl className="space-y-2 rounded-md border p-3 text-sm">
-                                    {edit.changes.map(change => (
-                                        <div
-                                            key={change.field}
-                                            className="grid gap-1 sm:grid-cols-[6rem_1fr] sm:gap-3"
-                                        >
-                                            <dt className="text-muted-foreground">
-                                                {t(change.field)}
-                                            </dt>
-                                            <dd className="flex flex-wrap items-center gap-2">
-                                                <span className="break-words">
-                                                    {change.field ===
-                                                    'specimenId'
-                                                        ? change.previousValue
-                                                        : getPredictionLabel(
-                                                              change.field,
-                                                              change.previousValue,
-                                                          )}
-                                                </span>
-                                                <ArrowRight
-                                                    className="text-muted-foreground size-3.5 shrink-0"
-                                                    aria-hidden="true"
-                                                />
-                                                <span className="sr-only">
-                                                    {t('changedTo')}
-                                                </span>
-                                                <span className="font-medium break-words">
-                                                    {change.field ===
-                                                    'specimenId'
-                                                        ? change.value
-                                                        : getPredictionLabel(
-                                                              change.field,
-                                                              change.value,
-                                                          )}
-                                                </span>
-                                            </dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            </li>
+                    <div className="space-y-8">
+                        {groups.map(({ scope, label, Icon, edits }) => (
+                            <SpecimenChangelogTimeline
+                                key={scope}
+                                scope={scope}
+                                title={t(label)}
+                                Icon={Icon}
+                                edits={edits}
+                                timezone={changelog.timezone}
+                            />
                         ))}
-                    </ol>
+                    </div>
                 </div>
             </SheetContent>
         </Sheet>
