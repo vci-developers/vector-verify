@@ -135,6 +135,9 @@ test('uses the same thumbnail-first image numbering as the preview carousel', ()
         {
             ...specimen,
             thumbnailImageId: 100,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             images: [
                 firstImage,
                 { ...firstImage, id: 100, url: 'thumbnail.jpg' },
@@ -152,18 +155,27 @@ test.each([
         name: 'embedded thumbnail missing from images',
         thumbnailImage: { ...firstImage, id: 100, url: 'thumbnail.jpg' },
         thumbnailImageId: 100,
+        morphSpecies: null,
+        morphSex: null,
+        morphAbdomenStatus: null,
         thumbnailUrl: null,
     },
     {
         name: 'URL-only thumbnail with a known ID',
         thumbnailImage: null,
         thumbnailImageId: 100,
+        morphSpecies: null,
+        morphSex: null,
+        morphAbdomenStatus: null,
         thumbnailUrl: 'thumbnail.jpg',
     },
     {
         name: 'URL-only thumbnail without an ID',
         thumbnailImage: null,
         thumbnailImageId: null,
+        morphSpecies: null,
+        morphSex: null,
+        morphAbdomenStatus: null,
         thumbnailUrl: 'thumbnail.jpg',
     },
 ])('accounts for $name in image numbering', thumbnail => {
@@ -302,6 +314,9 @@ test('removes thumbnail duplicates by ID or URL before numbering other images', 
         {
             ...specimen,
             thumbnailImageId: 100,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             images: [
                 thumbnailImage,
                 { ...thumbnailImage },
@@ -314,4 +329,65 @@ test('removes thumbnail duplicates by ID or URL before numbering other images', 
         [log],
     );
     expect(result.edits[0]).toMatchObject({ scope: 'image', imageNumber: 2 });
+});
+
+const molecularSpeciesLog = createReviewLog({
+    id: 20,
+    action: 'update_specimen_thumbnail_prediction',
+    specimenId: 7,
+    fields: { specimenId: 7 },
+    changes: {
+        molecularSpecies: { before: null, after: 'An. arabiensis' },
+    },
+});
+
+test('parses molecular species edits into lab entries', () => {
+    const result = buildSpecimenChangelog(specimen, 89, 'UTC', [
+        molecularSpeciesLog,
+    ]);
+    expect(result.edits).toEqual([
+        {
+            id: 20,
+            scope: 'lab',
+            reviewerName: 'Reviewer',
+            createdAt: 1000,
+            changes: [
+                {
+                    field: 'molecularSpecies',
+                    previousValue: null,
+                    value: 'An. arabiensis',
+                },
+            ],
+        },
+    ]);
+});
+
+test.each([
+    { molecularSpecies: null },
+    { molecularSpecies: { before: 'An. arabiensis' } },
+    { molecularSpecies: { before: null, after: 7 } },
+])('does not count malformed molecular species changes: %j', changes => {
+    const result = buildSpecimenChangelog(specimen, 89, 'UTC', [
+        { ...molecularSpeciesLog, changes },
+    ]);
+    expect(result.edits).toEqual([]);
+});
+
+test('keeps the supplied order across specimen, image and lab edits', () => {
+    const idLog = createReviewLog({
+        id: 21,
+        action: 'update_specimen_thumbnail_prediction',
+        specimenId: 7,
+        changes: { specimenId: { before: 'OLD-ID', after: 'CMS007' } },
+    });
+    const result = buildSpecimenChangelog(specimen, 89, 'UTC', [
+        molecularSpeciesLog,
+        log,
+        idLog,
+    ]);
+    expect(result.edits.map(edit => [edit.id, edit.scope])).toEqual([
+        [20, 'lab'],
+        [1, 'image'],
+        [21, 'specimen'],
+    ]);
 });

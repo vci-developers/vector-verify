@@ -25,6 +25,14 @@ type SpecimenEdit = {
               value: string;
           }[];
       }
+    | {
+          scope: 'lab';
+          changes: {
+              field: 'molecularSpecies';
+              previousValue: string | null;
+              value: string | null;
+          }[];
+      }
 );
 
 export type SpecimenChangelog = {

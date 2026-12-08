@@ -161,10 +161,6 @@ export default function ReviewWorkspacePageClient({
                             )
                         ) : currentStepIndex === 1 ? (
                             <ImageReviewWorkspace
-                                initialSpecimenId={
-                                    Number(searchParams.get('specimenId')) ||
-                                    undefined
-                                }
                                 site={site!}
                                 sessions={sessions}
                                 startDate={startDate}

@@ -33,14 +33,17 @@ export function buildSpecimenChangelog(
                 createdAt: log.createdAt,
             };
             if (log.action === 'update_specimen_thumbnail_prediction') {
-                const parsed = specimenIdEditLogSchema.safeParse(log);
                 const numericSpecimenId =
                     log.specimenId ?? log.fields?.specimenId;
-                if (!parsed.success || numericSpecimenId !== specimen.id)
-                    return [];
-                const change = parsed.data.changes.specimenId;
-                return [
-                    {
+                if (numericSpecimenId !== specimen.id) return [];
+                const specimenIdEdit = specimenIdEditLogSchema.safeParse(log);
+                const molecularSpeciesChange = changeValueSchema.safeParse(
+                    log.changes?.molecularSpecies,
+                );
+                const thumbnailEdits: SpecimenChangelog['edits'] = [];
+                if (specimenIdEdit.success) {
+                    const change = specimenIdEdit.data.changes.specimenId;
+                    thumbnailEdits.push({
                         ...entry,
                         scope: 'specimen',
                         changes: [
@@ -50,8 +53,21 @@ export function buildSpecimenChangelog(
                                 value: change.after,
                             },
                         ],
-                    },
-                ];
+                    });
+                }
+                if (molecularSpeciesChange.success) {
+                    thumbnailEdits.push({
+                        ...entry,
+                        scope: 'lab',
+                        changes: [
+                            {
+                                field: 'molecularSpecies',
+                                ...molecularSpeciesChange.data,
+                            },
+                        ],
+                    });
+                }
+                return thumbnailEdits;
             }
             if (log.action !== 'update_specimen_image_prediction') return [];
 

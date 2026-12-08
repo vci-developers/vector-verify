@@ -25,6 +25,10 @@ import * as reviewLogGrouping from '@/features/review/specimens-table/utils/grou
 import messages from '../../../../../messages/en.json';
 import { createTestQueryClient } from '../../../../helpers/create-query-client';
 
+vi.mock('sonner', () => ({
+    toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+
 const session = sessionSchema.parse({
     sessionId: 1401,
     frontendId: 'session-1401',
@@ -344,10 +348,154 @@ test('keeps rows visible without review links when the session lookup has no mat
         expect(within(row).getByText('1401')).toBeInTheDocument();
         expect(within(row).queryByRole('link')).not.toBeInTheDocument();
         expect(
-            within(row).getAllByText(messages.ReviewSpecimens.accessError),
-        ).toHaveLength(2);
+            within(row).getByText(messages.ReviewSpecimens.accessError),
+        ).toBeInTheDocument();
     }
 });
+
+test('opens the review dialog for the clicked row and closes it', async () => {
+    const user = userEvent.setup();
+    renderTable();
+    const rows = (await screen.findAllByRole('row')).slice(2);
+    await user.click(within(rows[1]!).getAllByRole('cell')[3]!);
+    const dialog = screen.getByRole('dialog', { name: 'Specimen CMS008' });
+    expect(dialog).toHaveAccessibleDescription('Session 1401 · 89 · Cycle 8');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('expands and collapses the lab results columns', async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText('CMS007');
+    const toggle = screen.getByRole('button', { name: 'Lab results' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(
+        screen.getByRole('columnheader', { name: 'Morph species' }),
+    ).toBeInTheDocument();
+    expect(
+        screen.queryByRole('columnheader', { name: 'Morph sex' }),
+    ).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(
+        screen.getByRole('columnheader', { name: 'Morph sex' }),
+    ).toBeInTheDocument();
+    expect(
+        screen.getByRole('columnheader', { name: 'Morph abdomen' }),
+    ).toBeInTheDocument();
+    for (const row of screen.getAllByRole('row').slice(2)) {
+        expect(within(row).getAllByRole('cell')).toHaveLength(13);
+    }
+    await user.click(toggle);
+    expect(
+        screen.queryByRole('columnheader', { name: 'Morph sex' }),
+    ).not.toBeInTheDocument();
+});
+
+test('steps across a page edge through the table pagination', async () => {
+    const user = userEvent.setup();
+    const queryClient = createTestQueryClient();
+    const fetchMock = renderTable({ queryClient });
+    await screen.findByText('CMS007');
+    const defaultFetch = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'https://example.test');
+        if (url.pathname !== '/api/specimens') return defaultFetch!(input);
+        const offset = Number(url.searchParams.get('offset'));
+        return Response.json(
+            ok({
+                specimens: Array.from({ length: 20 }, (_, index) =>
+                    specimenSchema.parse({
+                        ...specimens[0],
+                        id: offset + index + 1,
+                        specimenId: `CMS${offset + index + 1}`,
+                    }),
+                ),
+                total: 60,
+                limit: 20,
+                offset,
+                hasMore: offset + 20 < 60,
+            }),
+        );
+    });
+    await act(() =>
+        queryClient.invalidateQueries({ queryKey: specimenKeys.root }),
+    );
+    await screen.findByText('CMS20');
+    const rows = screen.getAllByRole('row').slice(2);
+    await user.click(within(rows[19]!).getAllByRole('cell')[3]!);
+    expect(screen.getByText('20 of 60')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next specimen' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByText('21 of 60')).toBeInTheDocument();
+    expect(
+        screen.getByRole('dialog', { name: 'Specimen CMS21' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous specimen' }));
+    expect(await screen.findByText('20 of 60')).toBeInTheDocument();
+    expect(
+        screen.getByRole('dialog', { name: 'Specimen CMS20' }),
+    ).toBeInTheDocument();
+});
+
+test.each([
+    {
+        name: 'shows the next specimen in its place',
+        total: 60,
+        rowIndex: 0,
+        expectedDialog: 'Specimen CMS008',
+    },
+    {
+        name: 'closes the dialog when it was the last specimen',
+        total: 3,
+        rowIndex: 2,
+        expectedDialog: null,
+    },
+])(
+    'when a refetch drops the open specimen, $name',
+    async ({ total, rowIndex, expectedDialog }) => {
+        const user = userEvent.setup();
+        const queryClient = createTestQueryClient();
+        const fetchMock = renderTable({ queryClient, total });
+        const rows = (await screen.findAllByRole('row')).slice(2);
+        await user.click(within(rows[rowIndex]!).getAllByRole('cell')[3]!);
+        const openSpecimen = specimens[rowIndex]!;
+        expect(
+            screen.getByRole('dialog', {
+                name: `Specimen ${openSpecimen.specimenId}`,
+            }),
+        ).toBeInTheDocument();
+        const defaultFetch = fetchMock.getMockImplementation();
+        fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+            const url = new URL(String(input), 'https://example.test');
+            if (url.pathname !== '/api/specimens') return defaultFetch!(input);
+            return Response.json(
+                ok({
+                    specimens: specimens.filter(
+                        specimen => specimen !== openSpecimen,
+                    ),
+                    total: total - 1,
+                    limit: 20,
+                    offset: 0,
+                    hasMore: total - 1 > 20,
+                }),
+            );
+        });
+        await act(() =>
+            queryClient.invalidateQueries({ queryKey: specimenKeys.root }),
+        );
+        if (expectedDialog) {
+            expect(
+                await screen.findByRole('dialog', { name: expectedDialog }),
+            ).toBeInTheDocument();
+        } else {
+            await waitFor(() =>
+                expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+            );
+        }
+    },
+);
 
 test('shows cycle numbers and default filter labels', async () => {
     renderTable();
@@ -495,7 +643,7 @@ test('sorts the specimen column through the backend and supports ascending, desc
         screen.getByRole('columnheader', { name: 'Specimen' }),
     ).toHaveAttribute('aria-sort', 'none');
     for (const header of screen.getAllByRole('columnheader')) {
-        if (header.textContent !== 'Specimen')
+        if (!['Specimen', 'Lab results'].includes(header.textContent ?? ''))
             expect(
                 within(header).queryByRole('button'),
             ).not.toBeInTheDocument();
@@ -539,7 +687,7 @@ test('sorts the specimen column through the backend and supports ascending, desc
         screen
             .getAllByRole('row')
             .slice(2)
-            .map(row => within(row).getAllByRole('cell')[1]?.textContent),
+            .map(row => within(row).getAllByRole('cell')[0]?.textContent),
     ).toEqual(['CMS009', 'CMS008', 'CMS007']);
     expect(
         fetchMock.mock.calls.some(([input]) => {
@@ -559,7 +707,7 @@ test('sorts the specimen column through the backend and supports ascending, desc
         screen
             .getAllByRole('row')
             .slice(2)
-            .map(row => within(row).getAllByRole('cell')[1]?.textContent),
+            .map(row => within(row).getAllByRole('cell')[0]?.textContent),
     ).toEqual(['CMS007', 'CMS008', 'CMS009']);
 });
 
@@ -799,7 +947,11 @@ test('combines ID and prediction edits, ignores unrelated changes, and follows n
             name: 'View 3 review changes for specimen RENAMED',
         }),
     );
-    const dialog = within(screen.getByRole('dialog'));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('tab', { name: 'History (3)' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
     expect(
         dialog.getByRole('heading', { name: 'Specimen ID' }),
     ).toBeInTheDocument();

@@ -24,7 +24,6 @@ import { useIsKenyaProgram } from '@/lib/hooks/use-is-kenya-program';
 import SpecimenHouseholdRows from '@/features/review/workspace/image/components/specimen-household-rows';
 
 interface ImageReviewWorkspaceProps {
-    initialSpecimenId?: number;
     site: Site;
     sessions: Session[];
     startDate?: string;
@@ -42,7 +41,6 @@ type SpecimensState =
     | { status: 'success'; specimens: Specimen[] };
 
 export default function ImageReviewWorkspace({
-    initialSpecimenId,
     site,
     sessions,
     startDate,
@@ -118,9 +116,7 @@ export default function ImageReviewWorkspace({
             ? Math.max(
                   0,
                   specimensState.specimens.findIndex(
-                      specimen =>
-                          specimen.id ===
-                          (selectedSpecimenId ?? initialSpecimenId),
+                      specimen => specimen.id === selectedSpecimenId,
                   ),
               )
             : 0;
