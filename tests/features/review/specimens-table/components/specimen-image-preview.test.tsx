@@ -39,6 +39,9 @@ test.each([images[1], null])(
             sessionId: 1401,
             thumbnailUrl: 'thumbnail.jpg',
             thumbnailImageId: 100,
+            morphSpecies: null,
+            morphSex: null,
+            morphAbdomenStatus: null,
             thumbnailImage,
             images,
         });

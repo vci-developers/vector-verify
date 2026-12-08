@@ -5,9 +5,6 @@ import {
 } from '@/api/annotation/validation/annotation-schema';
 
 export const putAnnotationByIdRequestSchema = z.object({
-    morphSpecies: z.string().optional(),
-    morphSex: z.string().optional(),
-    morphAbdomenStatus: z.string().optional(),
     visualSpecies: z.string().optional(),
     visualSex: z.string().optional(),
     visualAbdomenStatus: z.string().optional(),

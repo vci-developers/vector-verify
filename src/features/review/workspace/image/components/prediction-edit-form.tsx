@@ -6,19 +6,11 @@ import { usePutSpecimenImageDataById } from '@/api/specimen-image/hooks/use-put-
 import type { SpecimenImage } from '@/api/specimen-image/validation/specimen-image-schema';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
-import PredictionSelectField from '@/features/review/workspace/image/components/prediction-select-field';
-import {
-    editableAbdomenStatusSchema,
-    editableAnophelesSpeciesSchema,
-    editableGenusSchema,
-    editableSexSchema,
-    predictionEditFormSchema,
-    type PredictionEditFormInput,
-} from '@/features/review/workspace/image/validation/prediction-edit-form-schema';
-import { zodResolver } from '@hookform/resolvers/zod';
+import PredictionFields from '@/features/review/components/prediction-fields';
+import { usePredictionForm } from '@/features/review/hooks/use-prediction-form';
+import type { PredictionEditFormInput } from '@/features/review/validation/prediction-edit-form-schema';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 interface PredictionEditFormProps {
@@ -38,52 +30,12 @@ export default function PredictionEditForm({
     const { mutateAsync: putSpecimenImageDataAsync, isPending } =
         usePutSpecimenImageDataById();
 
-    const genus = editableGenusSchema.options.find(genusOption =>
-        image.species?.startsWith(genusOption),
-    );
-    const anophelesSpecies = editableAnophelesSpeciesSchema.options.find(
-        anophelesSpeciesOption =>
-            image.species?.endsWith(anophelesSpeciesOption),
-    );
-    const predictionEditForm = useForm<PredictionEditFormInput>({
-        resolver: zodResolver(predictionEditFormSchema),
-        defaultValues: {
-            genus,
-            anophelesSpecies,
-            sex: editableSexSchema.safeParse(image.sex).data,
-            abdomenStatus: editableAbdomenStatusSchema.safeParse(
-                image.abdomenStatus,
-            ).data,
-        },
-    });
-
-    const watchGenus = predictionEditForm.watch('genus');
-    const watchSex = predictionEditForm.watch('sex');
-
-    const isNonMosquito = watchGenus === 'Non-Mosquito';
-    const isAnopheles = watchGenus === 'Anopheles';
-    const isMale = watchSex === 'Male';
-
-    function handleGenusChange(
-        value: NonNullable<PredictionEditFormInput['genus']>,
-    ) {
-        predictionEditForm.setValue('genus', value);
-        predictionEditForm.setValue('anophelesSpecies', null);
-        predictionEditForm.setValue('sex', null);
-        predictionEditForm.setValue('abdomenStatus', null);
-        predictionEditForm.clearErrors();
-    }
-
-    function handleSexChange(
-        value: NonNullable<PredictionEditFormInput['sex']>,
-    ) {
-        predictionEditForm.setValue('sex', value);
-        predictionEditForm.setValue('abdomenStatus', null);
-        predictionEditForm.clearErrors(['sex', 'abdomenStatus']);
-    }
+    const predictionEditForm = usePredictionForm(image);
 
     async function handleFormSubmit(formInput: PredictionEditFormInput) {
         if (!formInput.genus) return;
+        const isNonMosquito = formInput.genus === 'Non-Mosquito';
+        const isMale = formInput.sex === 'Male';
 
         const result = await putSpecimenImageDataAsync({
             specimenId,
@@ -119,68 +71,9 @@ export default function PredictionEditForm({
         >
             <FieldGroup>
                 <div className="grid grid-cols-2 gap-4">
-                    <Controller
-                        name="genus"
-                        control={predictionEditForm.control}
-                        render={({ field, fieldState }) => (
-                            <PredictionSelectField
-                                id="prediction-edit-genus"
-                                label={t('genus')}
-                                options={editableGenusSchema.options}
-                                value={field.value}
-                                onValueChange={handleGenusChange}
-                                isApplicable
-                                error={fieldState.error}
-                            />
-                        )}
-                    />
-
-                    <Controller
-                        name="anophelesSpecies"
-                        control={predictionEditForm.control}
-                        render={({ field, fieldState }) => (
-                            <PredictionSelectField
-                                id="prediction-edit-species"
-                                label={t('species')}
-                                options={editableAnophelesSpeciesSchema.options}
-                                value={field.value}
-                                onValueChange={field.onChange}
-                                isApplicable={isAnopheles}
-                                error={fieldState.error}
-                            />
-                        )}
-                    />
-
-                    <Controller
-                        name="sex"
-                        control={predictionEditForm.control}
-                        render={({ field, fieldState }) => (
-                            <PredictionSelectField
-                                id="prediction-edit-sex"
-                                label={t('sex')}
-                                options={editableSexSchema.options}
-                                value={field.value}
-                                onValueChange={handleSexChange}
-                                isApplicable={!isNonMosquito}
-                                error={fieldState.error}
-                            />
-                        )}
-                    />
-
-                    <Controller
-                        name="abdomenStatus"
-                        control={predictionEditForm.control}
-                        render={({ field, fieldState }) => (
-                            <PredictionSelectField
-                                id="prediction-edit-abdomen-status"
-                                label={t('abdomenStatus')}
-                                options={editableAbdomenStatusSchema.options}
-                                value={field.value}
-                                onValueChange={field.onChange}
-                                isApplicable={!isNonMosquito && !isMale}
-                                error={fieldState.error}
-                            />
-                        )}
+                    <PredictionFields
+                        predictionForm={predictionEditForm}
+                        idPrefix="prediction-edit"
                     />
                 </div>
             </FieldGroup>
