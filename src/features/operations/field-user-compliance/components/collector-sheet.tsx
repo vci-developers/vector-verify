@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, isSameYear, parseISO } from 'date-fns';
 import type { Site } from '@/api/site/validation/site-schema';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +33,8 @@ export default function CollectorSheet({
     const t = useTranslations('OperationsFieldTeamPerformance');
     const tCommon = useTranslations('Common');
     const collectorName = collector.collectorName || t('unknownCollector');
+    const rangeStartDate = parseISO(segments[0]!.startDate);
+    const rangeEndDate = parseISO(segments.at(-1)!.endDate);
 
     return (
         <Sheet>
@@ -58,13 +60,12 @@ export default function CollectorSheet({
                                 getSiteDisplayName(site) ||
                                 t('unknownLocation'),
                             start: format(
-                                parseISO(segments[0]!.startDate),
-                                'MMM d',
+                                rangeStartDate,
+                                isSameYear(rangeStartDate, rangeEndDate)
+                                    ? 'MMM d'
+                                    : 'MMM d, yyyy',
                             ),
-                            end: format(
-                                parseISO(segments.at(-1)!.endDate),
-                                'MMM d, yyyy',
-                            ),
+                            end: format(rangeEndDate, 'MMM d, yyyy'),
                         })}
                     </SheetDescription>
                 </SheetHeader>
