@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { formatDateInTimezone } from '@/utils/format-date-in-timezone';
 import { CircleCheck, Lock, ShieldAlert } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -28,6 +28,7 @@ export default function CertificationWorkspace({
     const t = useTranslations('ReviewCertification');
     const tCommon = useTranslations('Common');
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [hasAcknowledged, setHasAcknowledged] = useState(false);
     const [isCertifying, setIsCertifying] = useState(false);
 
@@ -100,7 +101,8 @@ export default function CertificationWorkspace({
         }
 
         toast.success(t('certifySuccess', { count: sessionCount }));
-        router.push('/review');
+        const backQueryString = searchParams.get('back');
+        router.push(backQueryString ? `/review?${backQueryString}` : '/review');
     }
 
     return (
