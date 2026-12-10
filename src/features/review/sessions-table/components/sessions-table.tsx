@@ -11,6 +11,7 @@ import type { LocationQueryParam } from '@/lib/location/location-query';
 import { buildSiteFilter } from '@/lib/location/location-query';
 import { getSiteDisplayName } from '@/lib/location/get-site-display-name';
 import { matchesSearch } from '@/features/review/sessions-table/utils/matches-search';
+import { resolveReviewCycleIds } from '@/features/review/utils/resolve-review-cycle-ids';
 import {
     sortSessions,
     type SortColumn,
@@ -81,10 +82,10 @@ export default function SessionsTable({
     const startDate = format(startOfMonth(startMonth), 'yyyy-MM-dd');
     const endDate = format(endOfMonth(endMonth), 'yyyy-MM-dd');
 
-    const collectionCycleIds =
-        selectedCycleIds.length > 0
-            ? selectedCycleIds
-            : collectionCycles.map(cycle => cycle.id);
+    const collectionCycleIds = resolveReviewCycleIds(
+        selectedCycleIds,
+        collectionCycles,
+    );
     const sessionScope = {
         programId,
         ...(locationQueryParam ? buildSiteFilter(locationQueryParam) : {}),

@@ -13,6 +13,7 @@ import { useGetAllSessions } from '@/api/session/hooks/use-get-all-sessions';
 import { buildReviewSegments } from '../../sites-list/utils/build-review-segments';
 import { SkeletonList } from '@/components/ui/skeleton-list';
 import { formatCollectionCycleLabel } from '../../utils/format-collection-cycle-label';
+import { resolveReviewCycleIds } from '../../utils/resolve-review-cycle-ids';
 import Dhis2SiteRow from './dhis2-site-row';
 import {
     isSiteFullyReviewed,
@@ -51,10 +52,10 @@ export default function ReviewDhis2Dashboard({
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isSitesIrsDialogOpen, setIsSitesIrsDialogOpen] = useState(false);
 
-    const collectionCycleIds =
-        selectedCycleIds.length > 0
-            ? selectedCycleIds
-            : collectionCycles.map(cycle => cycle.id);
+    const collectionCycleIds = resolveReviewCycleIds(
+        selectedCycleIds,
+        collectionCycles,
+    );
     const hasCycles = collectionCycles.length > 0;
     const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =
         useGetAllSessions(
