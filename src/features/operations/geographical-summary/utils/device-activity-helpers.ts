@@ -45,20 +45,8 @@ export function resolveDeviceActivityWindow(
             cycle => cycle.startDate <= currentCycle.startDate,
         ),
     ).slice(0, RECENT_PERIOD_COUNT);
-    const earliestRecentCycle =
-        recentCycles[recentCycles.length - 1] ?? currentCycle;
-
     return {
-        startDate: formatDateInTimezone(
-            earliestRecentCycle.startDate,
-            earliestRecentCycle.timezone,
-            'yyyy-MM-dd',
-        ),
-        endDate: formatDateInTimezone(
-            currentCycle.endDate,
-            currentCycle.timezone,
-            'yyyy-MM-dd',
-        ),
+        collectionCycleIds: recentCycles.map(cycle => cycle.id),
         currentCycleId: currentCycle.id,
     };
 }

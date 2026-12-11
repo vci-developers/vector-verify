@@ -11,6 +11,7 @@ import type { LocationQueryParam } from '@/lib/location/location-query';
 import { buildSiteFilter } from '@/lib/location/location-query';
 import { getSiteDisplayName } from '@/lib/location/get-site-display-name';
 import { matchesSearch } from '@/features/review/sessions-table/utils/matches-search';
+import { resolveReviewCycleIds } from '@/features/review/utils/resolve-review-cycle-ids';
 import {
     sortSessions,
     type SortColumn,
@@ -81,21 +82,47 @@ export default function SessionsTable({
     const startDate = format(startOfMonth(startMonth), 'yyyy-MM-dd');
     const endDate = format(endOfMonth(endMonth), 'yyyy-MM-dd');
 
-    const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =
-        useGetAllSessions({
-            programId,
-            ...(locationQueryParam ? buildSiteFilter(locationQueryParam) : {}),
-            startDate,
-            endDate,
-            type: 'SURVEILLANCE',
-            ...(selectedCycleIds.length === 1
-                ? { collectionCycleId: selectedCycleIds[0] }
-                : {}),
-        });
+    const collectionCycleIds = resolveReviewCycleIds(
+        selectedCycleIds,
+        collectionCycles,
+    );
+    const sessionScope = {
+        programId,
+        ...(locationQueryParam ? buildSiteFilter(locationQueryParam) : {}),
+        type: 'SURVEILLANCE' as const,
+    };
+    const monthFilter = { startDate, endDate };
+    const hasCycleFilter = collectionCycleIds.length > 0;
+    const {
+        data: getAllSessionsResult,
+        isPending: isGetAllSessionsPending,
+        isError: isGetAllSessionsError,
+    } = useGetAllSessions({
+        ...sessionScope,
+        ...(hasCycleFilter ? { collectionCycleIds } : monthFilter),
+    });
+    const includeUnassigned = hasCycleFilter && selectedCycleIds.length === 0;
+    const {
+        data: monthSessionsResult,
+        isPending: isMonthSessionsPending,
+        isError: isMonthSessionsError,
+    } = useGetAllSessions(
+        { ...sessionScope, ...monthFilter },
+        { enabled: includeUnassigned },
+    );
 
     const filteredRows = useMemo(() => {
         if (!getAllSessionsResult?.ok) return [];
-        return getAllSessionsResult.data.sessions.filter(
+        const unassignedSessions =
+            includeUnassigned && monthSessionsResult?.ok
+                ? monthSessionsResult.data.sessions.filter(
+                      session => session.collectionCycleId === null,
+                  )
+                : [];
+        return [
+            ...getAllSessionsResult.data.sessions,
+            ...unassignedSessions,
+        ].filter(
             session =>
                 (session.collectionCycleId === null ||
                     cycleById.has(session.collectionCycleId)) &&
@@ -115,6 +142,8 @@ export default function SessionsTable({
         );
     }, [
         getAllSessionsResult,
+        includeUnassigned,
+        monthSessionsResult,
         cycleById,
         selectedCycleIds,
         selectedReviewStates,
@@ -199,24 +228,40 @@ export default function SessionsTable({
         />
     );
 
-    if (isGetAllSessionsPending || !getAllSessionsResult) {
-        return (
-            <div className="flex flex-col space-y-4">
-                {searchInput}
-                <SkeletonList count={5} height="xl" width="full" />
-            </div>
-        );
-    }
-
-    if (!getAllSessionsResult.ok) {
+    const sessionError =
+        getAllSessionsResult?.ok === false ? getAllSessionsResult.error : null;
+    const monthError =
+        includeUnassigned && monthSessionsResult?.ok === false
+            ? monthSessionsResult.error
+            : null;
+    if (
+        sessionError ||
+        monthError ||
+        isGetAllSessionsError ||
+        (includeUnassigned && isMonthSessionsError)
+    ) {
         return (
             <div className="flex flex-col space-y-4">
                 {searchInput}
                 <ErrorBanner
                     message={
-                        getAllSessionsResult.error.message || t('sessionsError')
+                        sessionError?.message ||
+                        monthError?.message ||
+                        t('sessionsError')
                     }
                 />
+            </div>
+        );
+    }
+
+    if (
+        isGetAllSessionsPending ||
+        (includeUnassigned && isMonthSessionsPending)
+    ) {
+        return (
+            <div className="flex flex-col space-y-4">
+                {searchInput}
+                <SkeletonList count={5} height="xl" width="full" />
             </div>
         );
     }

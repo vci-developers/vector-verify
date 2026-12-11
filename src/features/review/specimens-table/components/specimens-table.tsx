@@ -119,6 +119,8 @@ function SpecimensTableContent({
     const startDate = format(startOfMonth(startMonth), 'yyyy-MM-dd');
     const endDate = format(endOfMonth(endMonth), 'yyyy-MM-dd');
     const collectionCycleId = selectedCycleIds[0];
+    const monthFilter =
+        collectionCycleId === undefined ? { startDate, endDate } : {};
     const selectedSiteId =
         siteId !== 'all'
             ? Number(siteId)
@@ -131,11 +133,11 @@ function SpecimensTableContent({
         isError: sessionsError,
     } = useGetAllSessions({
         programId,
-        startDate,
-        endDate,
+        ...monthFilter,
         type: 'SURVEILLANCE',
         ...(locationQueryParam ? buildSiteFilter(locationQueryParam) : {}),
-        collectionCycleId,
+        collectionCycleIds:
+            collectionCycleId !== undefined ? [collectionCycleId] : undefined,
     });
     const {
         data: result,
@@ -143,8 +145,7 @@ function SpecimensTableContent({
         isError,
     } = useGetSpecimens({
         programId,
-        startDate,
-        endDate,
+        ...monthFilter,
         sessionType: 'SURVEILLANCE',
         ...locationQueryParam,
         siteId: selectedSiteId,

@@ -25,6 +25,7 @@ import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Fragment } from 'react/jsx-runtime';
 import ErrorBanner from '@/components/ui/error-banner';
+import { Button } from '@/components/ui/button';
 
 export default function ReviewSitesListPageClient() {
     const t = useTranslations('Review');
@@ -86,6 +87,13 @@ export default function ReviewSitesListPageClient() {
     const collectionCycles = getCollectionCyclesResult?.ok
         ? getCollectionCyclesResult.data.collectionCycles
         : [];
+    const selectedSpecimenCycleId =
+        activeTab === 'specimens' ? selectedCycleIds[0] : undefined;
+    const requiresCollectionCycles =
+        activeTab !== 'specimens' || selectedSpecimenCycleId !== undefined;
+    const isSpecimenCycleOutsideRange =
+        selectedSpecimenCycleId !== undefined &&
+        !collectionCycles.some(cycle => cycle.id === selectedSpecimenCycleId);
 
     function handleTabChange(tab: ReviewTab) {
         const isTableTab = tab === 'sessions' || tab === 'specimens';
@@ -177,7 +185,36 @@ export default function ReviewSitesListPageClient() {
 
                             <Separator />
 
-                            {activeTab === 'sessions' ? (
+                            {requiresCollectionCycles &&
+                            isGetCollectionCyclesPending ? (
+                                <SkeletonList
+                                    count={5}
+                                    height="xl"
+                                    width="full"
+                                />
+                            ) : requiresCollectionCycles &&
+                              !getCollectionCyclesResult?.ok ? (
+                                <ErrorBanner
+                                    message={
+                                        getCollectionCyclesResult?.error
+                                            .message || t('somethingWentWrong')
+                                    }
+                                />
+                            ) : isSpecimenCycleOutsideRange ? (
+                                <div className="space-y-3">
+                                    <ErrorBanner
+                                        message={t('specimenCycleOutsideRange')}
+                                    />
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            setFilters({ selectedCycleIds: [] })
+                                        }
+                                    >
+                                        {t('clearCycleFilter')}
+                                    </Button>
+                                </div>
+                            ) : activeTab === 'sessions' ? (
                                 programId !== undefined && (
                                     <SessionsTable
                                         programId={programId}
@@ -216,25 +253,15 @@ export default function ReviewSitesListPageClient() {
                                     </p>
                                 </div>
                             ) : activeTab === 'sites-list' ? (
-                                isGetCollectionCyclesPending ? (
-                                    <SkeletonList
-                                        count={5}
-                                        height="xl"
-                                        width="full"
-                                    />
-                                ) : (
-                                    <ReviewSitesList
-                                        sites={descendantsOfSelectedLocation}
-                                        locationQueryParam={locationQueryParam}
-                                        startMonth={startMonth}
-                                        endMonth={endMonth}
-                                        collectionCycles={collectionCycles}
-                                        selectedCycleIds={selectedCycleIds}
-                                        selectedReviewStates={
-                                            selectedReviewStates
-                                        }
-                                    />
-                                )
+                                <ReviewSitesList
+                                    sites={descendantsOfSelectedLocation}
+                                    locationQueryParam={locationQueryParam}
+                                    startMonth={startMonth}
+                                    endMonth={endMonth}
+                                    collectionCycles={collectionCycles}
+                                    selectedCycleIds={selectedCycleIds}
+                                    selectedReviewStates={selectedReviewStates}
+                                />
                             ) : (
                                 <ReviewDhis2Dashboard
                                     sites={descendantsOfSelectedLocation}

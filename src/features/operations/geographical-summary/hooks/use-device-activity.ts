@@ -32,11 +32,12 @@ export function useDeviceActivity(programId: number, siteIds: number[]) {
         );
     }, [isGetCollectionCyclesPending, getCollectionCyclesResult]);
 
+    const { currentCycleId = null, ...sessionWindow } =
+        deviceActivityWindow ?? {};
     const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =
         useGetAllSessions(
             {
-                startDate: deviceActivityWindow?.startDate ?? '',
-                endDate: deviceActivityWindow?.endDate ?? '',
+                ...sessionWindow,
                 type: 'SURVEILLANCE',
                 siteIds,
             },
@@ -49,10 +50,10 @@ export function useDeviceActivity(programId: number, siteIds: number[]) {
         }
         return buildDeviceActivity(
             getAllSessionsResult.data.sessions,
-            deviceActivityWindow.currentCycleId,
+            currentCycleId,
             Date.now(),
         );
-    }, [getAllSessionsResult, deviceActivityWindow]);
+    }, [getAllSessionsResult, deviceActivityWindow, currentCycleId]);
 
     const isError =
         (!isGetCollectionCyclesPending && !getCollectionCyclesResult?.ok) ||
