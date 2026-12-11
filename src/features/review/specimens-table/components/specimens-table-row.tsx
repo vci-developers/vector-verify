@@ -16,6 +16,7 @@ import { getSiteDisplayName } from '@/lib/location/get-site-display-name';
 import { useTranslations } from 'next-intl';
 import PredictionTableCell from './prediction-table-cell';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Fragment } from 'react';
 
 interface SpecimensTableRowProps {
@@ -113,7 +114,7 @@ export default function SpecimensTableRow({
                 ) : reviewLogsError ? (
                     <span role="alert">{t('logsError')}</span>
                 ) : !changelog ? (
-                    t('loading')
+                    <Skeleton height="sm" width="xs" className="mx-auto" />
                 ) : (
                     <SpecimenChangesButton
                         specimenId={specimen.specimenId}

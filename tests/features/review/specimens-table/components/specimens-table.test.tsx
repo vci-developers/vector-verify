@@ -24,9 +24,14 @@ import SpecimensTable from '@/features/review/specimens-table/components/specime
 import * as reviewLogGrouping from '@/features/review/specimens-table/utils/group-review-logs-by-specimen-id';
 import messages from '../../../../../messages/en.json';
 import { createTestQueryClient } from '../../../../helpers/create-query-client';
+import { toast } from 'sonner';
 
 vi.mock('sonner', () => ({
-    toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
+    toast: Object.assign(vi.fn(), {
+        info: vi.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+    }),
 }));
 
 const session = sessionSchema.parse({
@@ -439,63 +444,100 @@ test('steps across a page edge through the table pagination', async () => {
     ).toBeInTheDocument();
 });
 
-test.each([
-    {
-        name: 'shows the next specimen in its place',
-        total: 60,
-        rowIndex: 0,
-        expectedDialog: 'Specimen CMS008',
-    },
-    {
-        name: 'closes the dialog when it was the last specimen',
-        total: 3,
-        rowIndex: 2,
-        expectedDialog: null,
-    },
-])(
-    'when a refetch drops the open specimen, $name',
-    async ({ total, rowIndex, expectedDialog }) => {
-        const user = userEvent.setup();
-        const queryClient = createTestQueryClient();
-        const fetchMock = renderTable({ queryClient, total });
-        const rows = (await screen.findAllByRole('row')).slice(2);
-        await user.click(within(rows[rowIndex]!).getAllByRole('cell')[3]!);
-        const openSpecimen = specimens[rowIndex]!;
-        expect(
-            screen.getByRole('dialog', {
-                name: `Specimen ${openSpecimen.specimenId}`,
-            }),
-        ).toBeInTheDocument();
-        const defaultFetch = fetchMock.getMockImplementation();
-        fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-            const url = new URL(String(input), 'https://example.test');
-            if (url.pathname !== '/api/specimens') return defaultFetch!(input);
+async function openFirstSpecimenThenDropItFromFilters({
+    specimenByIdFailed = false,
+} = {}) {
+    const user = userEvent.setup();
+    const queryClient = createTestQueryClient();
+    const fetchMock = renderTable({ queryClient, total: 3 });
+    const rows = (await screen.findAllByRole('row')).slice(2);
+    await user.click(within(rows[0]!).getAllByRole('cell')[3]!);
+    expect(
+        screen.getByRole('dialog', { name: 'Specimen CMS007' }),
+    ).toBeInTheDocument();
+    const defaultFetch = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'https://example.test');
+        if (url.pathname === '/api/specimens/7') {
             return Response.json(
-                ok({
-                    specimens: specimens.filter(
-                        specimen => specimen !== openSpecimen,
-                    ),
-                    total: total - 1,
-                    limit: 20,
-                    offset: 0,
-                    hasMore: total - 1 > 20,
-                }),
-            );
-        });
-        await act(() =>
-            queryClient.invalidateQueries({ queryKey: specimenKeys.root }),
-        );
-        if (expectedDialog) {
-            expect(
-                await screen.findByRole('dialog', { name: expectedDialog }),
-            ).toBeInTheDocument();
-        } else {
-            await waitFor(() =>
-                expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+                specimenByIdFailed
+                    ? err({ kind: 'server', message: 'Failed' })
+                    : ok(specimens[0]),
             );
         }
-    },
-);
+        if (url.pathname !== '/api/specimens') return defaultFetch!(input);
+        return Response.json(
+            ok({
+                specimens: specimens.slice(1),
+                total: 2,
+                limit: 20,
+                offset: 0,
+                hasMore: false,
+            }),
+        );
+    });
+    await act(() =>
+        queryClient.invalidateQueries({ queryKey: specimenKeys.root }),
+    );
+    await screen.findByText('2 specimens');
+    return { user, fetchMock };
+}
+
+test('keeps the edited specimen open after a refetch drops it from the filters', async () => {
+    const { fetchMock } = await openFirstSpecimenThenDropItFromFilters();
+    expect(
+        await screen.findByRole('dialog', { name: 'Specimen CMS007' }),
+    ).toBeInTheDocument();
+    expect(
+        fetchMock.mock.calls.some(([input]) =>
+            String(input).endsWith('/api/specimens/7'),
+        ),
+    ).toBe(true);
+});
+
+test('moving on from a dropped specimen toasts a link back to it', async () => {
+    const { user } = await openFirstSpecimenThenDropItFromFilters();
+    await screen.findByRole('dialog', { name: 'Specimen CMS007' });
+    await user.click(screen.getByRole('button', { name: 'Next specimen' }));
+    expect(
+        await screen.findByRole('dialog', { name: 'Specimen CMS008' }),
+    ).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith(
+        messages.ReviewSpecimens.specimenOutsideFilters,
+        expect.objectContaining({
+            action: expect.objectContaining({
+                label: messages.ReviewSpecimens.viewSpecimen,
+            }),
+        }),
+    );
+    const viewSpecimenAction = vi.mocked(toast).mock.lastCall?.[1]?.action;
+    if (
+        typeof viewSpecimenAction !== 'object' ||
+        viewSpecimenAction === null ||
+        !('onClick' in viewSpecimenAction)
+    )
+        throw new Error('Expected a View specimen toast action');
+    act(() =>
+        viewSpecimenAction.onClick(
+            new MouseEvent('click') as unknown as React.MouseEvent<
+                HTMLButtonElement,
+                MouseEvent
+            >,
+        ),
+    );
+    expect(
+        await screen.findByRole('dialog', { name: 'Specimen CMS007' }),
+    ).toBeInTheDocument();
+});
+
+test('shows an error in the dialog when the dropped specimen fails to load', async () => {
+    await openFirstSpecimenThenDropItFromFilters({ specimenByIdFailed: true });
+    expect(
+        await screen.findByRole('dialog', {
+            name: messages.ReviewSpecimens.error,
+        }),
+    ).toBeInTheDocument();
+});
 
 test('shows cycle numbers and default filter labels', async () => {
     renderTable();
@@ -1006,7 +1048,7 @@ test('does not show partial change counts while only ID logs are pending', async
     await screen.findByText('CMS007');
     await waitFor(() =>
         expect(
-            screen.getAllByText(messages.ReviewSpecimens.loading),
+            document.querySelectorAll('tbody [data-slot="skeleton"]'),
         ).toHaveLength(3),
     );
     expect(
@@ -1038,9 +1080,9 @@ test.each([false, true])(
 test('keeps specimen rows visible while shared logs are loading', async () => {
     renderTable({ pending: true });
     expect(await screen.findByText('CMS007')).toBeInTheDocument();
-    expect(screen.getAllByText(messages.ReviewSpecimens.loading)).toHaveLength(
-        3,
-    );
+    expect(
+        document.querySelectorAll('tbody [data-slot="skeleton"]'),
+    ).toHaveLength(3);
     expect(
         screen.queryByText(messages.SpecimenChangelog.noChanges),
     ).not.toBeInTheDocument();

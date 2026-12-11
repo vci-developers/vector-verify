@@ -14,7 +14,16 @@ export default function SpecimenReviewDialog({
 }: SpecimenReviewDialogProps) {
     return (
         <Dialog open onOpenChange={open => !open && onClose()}>
-            <DialogContent className="max-h-[95vh] grid-cols-1 overflow-y-auto sm:max-w-7xl">
+            <DialogContent
+                className="max-h-[95vh] grid-cols-1 overflow-y-auto sm:max-w-7xl"
+                onInteractOutside={event => {
+                    if (
+                        event.target instanceof Element &&
+                        event.target.closest('[data-sonner-toaster]')
+                    )
+                        event.preventDefault();
+                }}
+            >
                 {children}
             </DialogContent>
         </Dialog>

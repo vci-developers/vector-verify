@@ -35,6 +35,7 @@ import SpecimenReviewDialogHeader from './specimen-review-dialog-header';
 import { buildSpecimenChangelog } from '@/features/review/specimens-table/utils/build-specimen-changelog';
 import { useIsKenyaProgram } from '@/lib/hooks/use-is-kenya-program';
 import type { Specimen } from '@/api/specimen/validation/specimen-schema';
+import { useGetSpecimenById } from '@/api/specimen/hooks/use-get-specimen-by-id';
 import { useSpecimenPredictionLabel } from '../hooks/use-specimen-prediction-label';
 import { useTranslations } from 'next-intl';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
@@ -44,6 +45,7 @@ import { toast } from 'sonner';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
+const VIEW_SPECIMEN_TOAST_DURATION_MS = 10000;
 const speciesOptions = [
     ...genusSchema.options.filter(genus => genus !== 'Anopheles'),
     ...anophelesSpeciesSchema.options.map(species => `Anopheles ${species}`),
@@ -240,40 +242,72 @@ function SpecimensTableContent({
     }
     const pageSpecimens =
         result?.ok && !isPlaceholderData ? result.data.specimens : undefined;
-    const openSpecimenIdIndex =
-        pageSpecimens?.findIndex(specimen => specimen.id === openSpecimenId) ??
-        -1;
     const openSpecimenIndex =
         openPosition === null || !pageSpecimens
             ? -1
-            : openSpecimenIdIndex >= 0
-              ? openSpecimenIdIndex
-              : openPosition - offset;
-    const openSpecimen = pageSpecimens?.[openSpecimenIndex];
+            : openSpecimenId === null
+              ? openPosition - offset
+              : pageSpecimens.findIndex(
+                    specimen => specimen.id === openSpecimenId,
+                );
+    const isOpenSpecimenOutsideTableFilters =
+        openSpecimenId !== null &&
+        pageSpecimens !== undefined &&
+        openSpecimenIndex < 0;
+    const { data: getSpecimenByIdResult, isError: isGetSpecimenByIdError } =
+        useGetSpecimenById(openSpecimenId ?? 0, {
+            enabled: isOpenSpecimenOutsideTableFilters,
+        });
+    const isOpenSpecimenError =
+        isOpenSpecimenOutsideTableFilters &&
+        (isGetSpecimenByIdError || getSpecimenByIdResult?.ok === false);
+    const pageOpenSpecimen = pageSpecimens?.[openSpecimenIndex];
+    const openSpecimen =
+        pageOpenSpecimen ??
+        (getSpecimenByIdResult?.ok ? getSpecimenByIdResult.data : undefined);
 
     useEffect(() => {
         if (openPosition === null || !pageSpecimens) return;
-        if (!openSpecimen) {
-            setOpenPosition(null);
-            setOpenSpecimenId(null);
-            toast.info(t('openSpecimenLeftView'));
+        if (!pageOpenSpecimen) {
+            if (openSpecimenId === null) setOpenPosition(null);
             return;
         }
-        setOpenSpecimenId(openSpecimen.id);
+        setOpenSpecimenId(pageOpenSpecimen.id);
         setOpenPosition(offset + openSpecimenIndex);
     }, [
         openPosition,
-        openSpecimen,
+        pageOpenSpecimen,
+        openSpecimenId,
         openSpecimenIndex,
         offset,
         pageSpecimens,
-        t,
     ]);
 
     function openSpecimenAt(position: number) {
         setOpenPosition(position);
         setOpenSpecimenId(null);
         goToPage(Math.floor(position / PAGE_SIZE) + 1, totalPages);
+    }
+
+    function navigateSpecimen(direction: -1 | 1) {
+        if (openPosition === null) return;
+        if (!isOpenSpecimenOutsideTableFilters) {
+            openSpecimenAt(openPosition + direction);
+            return;
+        }
+        const editedSpecimenId = openSpecimenId;
+        const editedPosition = openPosition;
+        openSpecimenAt(direction === 1 ? openPosition : openPosition - 1);
+        toast(t('specimenOutsideFilters'), {
+            duration: VIEW_SPECIMEN_TOAST_DURATION_MS,
+            action: {
+                label: t('viewSpecimen'),
+                onClick: () => {
+                    setOpenPosition(editedPosition);
+                    setOpenSpecimenId(editedSpecimenId);
+                },
+            },
+        });
     }
 
     function closeSpecimen() {
@@ -425,9 +459,18 @@ function SpecimensTableContent({
                         }
                     />
                     {openPosition !== null &&
-                        (openSpecimen || isPlaceholderData) && (
+                        (openSpecimen ||
+                            isPlaceholderData ||
+                            isOpenSpecimenOutsideTableFilters) && (
                             <SpecimenReviewDialog onClose={closeSpecimen}>
-                                {openSpecimen ? (
+                                {isOpenSpecimenError ? (
+                                    <Fragment>
+                                        <DialogTitle className="sr-only">
+                                            {t('error')}
+                                        </DialogTitle>
+                                        <ErrorBanner message={t('error')} />
+                                    </Fragment>
+                                ) : openSpecimen ? (
                                     <SpecimenReviewDialogBody
                                         key={openSpecimen.id}
                                         specimen={openSpecimen}
@@ -440,17 +483,9 @@ function SpecimensTableContent({
                                         tab={openTab}
                                         onTabChange={setOpenTab}
                                         readOnly={isKenyaProgram}
-                                        position={
-                                            offset + openSpecimenIndex + 1
-                                        }
+                                        position={openPosition + 1}
                                         total={result.data.total}
-                                        onNavigate={direction =>
-                                            openSpecimenAt(
-                                                offset +
-                                                    openSpecimenIndex +
-                                                    direction,
-                                            )
-                                        }
+                                        onNavigate={navigateSpecimen}
                                     >
                                         <SpecimenReviewDialogHeader
                                             specimen={openSpecimen}

@@ -284,6 +284,9 @@
         "openChanges": "View {count, plural, one {# review change} other {# review changes}} for specimen {specimenId}",
         "specimenId": "Specimen ID",
         "molecularSpecies": "Molecular species",
+        "morphSpecies": "Morph species",
+        "morphSex": "Morph sex",
+        "morphAbdomenStatus": "Morph abdomen",
         "labResults": "Lab results",
         "timezone": "Times shown in {timezone}",
         "image": "Image {number}",
@@ -442,7 +445,8 @@
         "pageOfTotal": "{page} of {total}"
     },
     "ReviewSpecimens": {
-        "openSpecimenLeftView": "The specimen moved out of the current table view.",
+        "specimenOutsideFilters": "The edited specimen no longer matches the selected filters.",
+        "viewSpecimen": "View specimen",
         "cycle": "Cycle",
         "specimen": "Specimen",
         "session": "Session",
@@ -482,7 +486,6 @@
         "conflicts": "Resolve metadata conflicts and required fields in step 1 before reviewing images.",
         "accessError": "Unable to verify review access.",
         "checking": "Checking metadata conflicts...",
-        "loading": "Loading...",
         "total": "{count, plural, one {# specimen} other {# specimens}}",
         "pageOfTotal": "Page {page} of {total}",
         "paginationLabel": "Specimens pagination",
