@@ -12,8 +12,8 @@ import type { CollectionCycle } from '@/api/collection-cycle/validation/collecti
 import { useGetAllSessions } from '@/api/session/hooks/use-get-all-sessions';
 import { buildReviewSegments } from '../../sites-list/utils/build-review-segments';
 import { SkeletonList } from '@/components/ui/skeleton-list';
-import { formatCollectionCycleLabel } from '../../utils/format-collection-cycle-label';
-import { resolveReviewCycleIds } from '../../utils/resolve-review-cycle-ids';
+import { formatCollectionCycleLabel } from '@/features/review/utils/format-collection-cycle-label';
+import { resolveReviewCycleIds } from '@/features/review/utils/resolve-review-cycle-ids';
 import Dhis2SiteRow from './dhis2-site-row';
 import {
     isSiteFullyReviewed,

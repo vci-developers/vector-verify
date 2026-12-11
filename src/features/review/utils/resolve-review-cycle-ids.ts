@@ -2,7 +2,7 @@ import type { CollectionCycle } from '@/api/collection-cycle/validation/collecti
 
 export function resolveReviewCycleIds(
     selectedCycleIds: number[],
-    collectionCycles: readonly Pick<CollectionCycle, 'id'>[],
+    collectionCycles: CollectionCycle[],
 ): number[] {
     return selectedCycleIds.length > 0
         ? selectedCycleIds
