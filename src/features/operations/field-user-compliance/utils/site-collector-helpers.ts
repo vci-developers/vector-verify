@@ -2,11 +2,16 @@ import type { Session } from '@/api/session/validation/session-schema';
 import type { Site } from '@/api/site/validation/site-schema';
 import type { ReportingSegment } from '@/features/operations/field-user-compliance/utils/reporting-segment-helpers';
 
-interface SiteCollector {
+export interface SiteCollector {
     key: string;
     collectorName: string;
     collectorTitle: string;
-    sessionCounts: number[];
+}
+
+export interface CollectorSegmentSession {
+    session: Session;
+    segment: ReportingSegment;
+    specimenCount: number;
 }
 
 function getCollectorKey(session: Session): string {
@@ -18,20 +23,17 @@ export function buildSiteCollectors(
     segments: ReportingSegment[],
 ): SiteCollector[] {
     const collectorByKey = new Map<string, SiteCollector>();
-    segments.forEach((segment, segmentIndex) => {
+    for (const segment of segments) {
         for (const session of segment.sessionsBySiteId.get(siteId) ?? []) {
             const collectorKey = getCollectorKey(session);
-            const collector = collectorByKey.get(collectorKey) ?? {
+            if (collectorByKey.has(collectorKey)) continue;
+            collectorByKey.set(collectorKey, {
                 key: collectorKey,
                 collectorName: session.collectorName.trim(),
                 collectorTitle: session.collectorTitle.trim(),
-                sessionCounts: segments.map(() => 0),
-            };
-            collector.sessionCounts[segmentIndex] =
-                (collector.sessionCounts[segmentIndex] ?? 0) + 1;
-            collectorByKey.set(collectorKey, collector);
+            });
         }
-    });
+    }
     return [...collectorByKey.values()].sort(
         (firstCollector, secondCollector) =>
             firstCollector.collectorName.localeCompare(
@@ -40,10 +42,13 @@ export function buildSiteCollectors(
     );
 }
 
-export function sumSessionCounts(sessionCounts: number[]): number {
-    return sessionCounts.reduce(
-        (total, sessionCount) => total + sessionCount,
-        0,
+export function getCollectorSegmentSessions(
+    segment: ReportingSegment,
+    siteId: number,
+    collectorKey: string,
+): Session[] {
+    return (segment.sessionsBySiteId.get(siteId) ?? []).filter(
+        session => getCollectorKey(session) === collectorKey,
     );
 }
 
