@@ -362,6 +362,40 @@ test('parses molecular species edits into lab entries', () => {
     ]);
 });
 
+test('parses morph edits into one lab entry', () => {
+    const result = buildSpecimenChangelog(specimen, 89, 'UTC', [
+        {
+            ...molecularSpeciesLog,
+            changes: {
+                morphSpecies: { before: null, after: 'Anopheles funestus' },
+                morphSex: { before: null, after: 'Female' },
+                morphAbdomenStatus: { before: null, after: 'Gravid' },
+            },
+        },
+    ]);
+    expect(result.edits).toEqual([
+        {
+            id: 20,
+            scope: 'lab',
+            reviewerName: 'Reviewer',
+            createdAt: 1000,
+            changes: [
+                {
+                    field: 'morphSpecies',
+                    previousValue: null,
+                    value: 'Anopheles funestus',
+                },
+                { field: 'morphSex', previousValue: null, value: 'Female' },
+                {
+                    field: 'morphAbdomenStatus',
+                    previousValue: null,
+                    value: 'Gravid',
+                },
+            ],
+        },
+    ]);
+});
+
 test.each([
     { molecularSpecies: null },
     { molecularSpecies: { before: 'An. arabiensis' } },

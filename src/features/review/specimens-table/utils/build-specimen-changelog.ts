@@ -13,6 +13,12 @@ const changeValueSchema = z
     }));
 const imageChangesSchema = z.record(z.string(), z.unknown());
 const predictionFields = ['species', 'sex', 'abdomenStatus'] as const;
+const labFields = [
+    'morphSpecies',
+    'morphSex',
+    'morphAbdomenStatus',
+    'molecularSpecies',
+] as const;
 
 export function buildSpecimenChangelog(
     specimen: Specimen,
@@ -37,9 +43,14 @@ export function buildSpecimenChangelog(
                     log.specimenId ?? log.fields?.specimenId;
                 if (numericSpecimenId !== specimen.id) return [];
                 const specimenIdEdit = specimenIdEditLogSchema.safeParse(log);
-                const molecularSpeciesChange = changeValueSchema.safeParse(
-                    log.changes?.molecularSpecies,
-                );
+                const labChanges = labFields.flatMap(field => {
+                    const parsedChange = changeValueSchema.safeParse(
+                        log.changes?.[field],
+                    );
+                    return parsedChange.success
+                        ? [{ field, ...parsedChange.data }]
+                        : [];
+                });
                 const thumbnailEdits: SpecimenChangelog['edits'] = [];
                 if (specimenIdEdit.success) {
                     const change = specimenIdEdit.data.changes.specimenId;
@@ -55,16 +66,11 @@ export function buildSpecimenChangelog(
                         ],
                     });
                 }
-                if (molecularSpeciesChange.success) {
+                if (labChanges.length > 0) {
                     thumbnailEdits.push({
                         ...entry,
                         scope: 'lab',
-                        changes: [
-                            {
-                                field: 'molecularSpecies',
-                                ...molecularSpeciesChange.data,
-                            },
-                        ],
+                        changes: labChanges,
                     });
                 }
                 return thumbnailEdits;

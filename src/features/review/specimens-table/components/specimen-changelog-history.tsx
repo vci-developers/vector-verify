@@ -55,7 +55,12 @@ export default function SpecimenChangelogHistory({
         field: SpecimenEdit['changes'][number]['field'],
         value: string | null,
     ) {
-        return field === 'specimenId' || field === 'molecularSpecies'
+        if (field === 'morphSex') return getPredictionLabel('sex', value);
+        if (field === 'morphAbdomenStatus')
+            return getPredictionLabel('abdomenStatus', value);
+        return field === 'specimenId' ||
+            field === 'molecularSpecies' ||
+            field === 'morphSpecies'
             ? (value ?? '—')
             : getPredictionLabel(field, value);
     }
