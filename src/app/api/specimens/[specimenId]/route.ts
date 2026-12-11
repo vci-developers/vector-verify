@@ -1,3 +1,8 @@
+import { getSpecimenById } from '@/api/specimen/get-specimen-by-id';
+import {
+    getSpecimenByIdParamsSchema,
+    type GetSpecimenByIdResponseBody,
+} from '@/api/specimen/validation/get-specimen-by-id-schema';
 import { putSpecimenById } from '@/api/specimen/put-specimen-by-id';
 import {
     putSpecimenByIdParamsSchema,
@@ -10,6 +15,31 @@ import { NextResponse } from 'next/server';
 
 interface RouteParams {
     params: Promise<{ specimenId: string }>;
+}
+
+export async function GET(_request: Request, { params }: RouteParams) {
+    const parsedParams = getSpecimenByIdParamsSchema.safeParse(await params);
+    if (!parsedParams.success) {
+        return NextResponse.json(
+            err({
+                kind: 'client',
+                status: 400,
+                message: 'Invalid specimen ID',
+            }),
+            { status: 400 },
+        );
+    }
+
+    const authorizedGetSpecimenByIdResult =
+        await withAuthSession<GetSpecimenByIdResponseBody>(accessToken =>
+            getSpecimenById(accessToken, parsedParams.data.specimenId),
+        );
+
+    return NextResponse.json(authorizedGetSpecimenByIdResult, {
+        status: authorizedGetSpecimenByIdResult.ok
+            ? 200
+            : (authorizedGetSpecimenByIdResult.error.status ?? 400),
+    });
 }
 
 export async function PUT(request: Request, { params }: RouteParams) {

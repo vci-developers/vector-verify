@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import type { SpecimenChangelog } from '@/features/review/specimens-table/types/specimen-changelog';
-import SpecimenChangelogDrawer from '@/features/review/specimens-table/components/specimen-changelog-drawer';
+import SpecimenChangelogHistory from '@/features/review/specimens-table/components/specimen-changelog-history';
 import defaultMessages from '../../../../../messages/en.json';
 
 const messages = {
@@ -18,18 +17,15 @@ const messages = {
     },
 };
 
-function renderChangelog(changelog: SpecimenChangelog) {
+function renderChangelog(changelog?: SpecimenChangelog) {
     return render(
         <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
-            <SpecimenChangelogDrawer
-                changelog={changelog}
-                siteDisplayName="AD 70"
-            />
+            <SpecimenChangelogHistory changelog={changelog} />
         </NextIntlClientProvider>,
     );
 }
 
-test('groups mixed history, counts events, and sorts entries newest-first', async () => {
+test('renders mixed history newest-first with specimen labels and raw ID values', () => {
     renderChangelog({
         specimenId: 'Gravid',
         sessionId: 1401,
@@ -83,47 +79,27 @@ test('groups mixed history, counts events, and sorts entries newest-first', asyn
             },
         ],
     });
-    await userEvent.setup().click(
-        screen.getByRole('button', {
-            name: 'View 3 review changes for specimen Gravid',
-        }),
-    );
-    const dialog = within(screen.getByRole('dialog'));
     expect(
-        dialog.getByRole('heading', { name: 'Review changes (3)' }),
-    ).toBeInTheDocument();
-    const entries = dialog.getAllByRole('listitem');
+        screen
+            .getAllByRole('heading', { level: 3 })
+            .map(heading => heading.textContent),
+    ).toEqual(['Specimen ID', 'Visual verification']);
+    const entries = screen.getAllByRole('listitem');
     expect(
-        entries.map(entry => within(entry).getByText(/reviewer/i).textContent),
+        entries.map(entry => entry.querySelector('p > span')?.textContent),
     ).toEqual(['Latest reviewer', 'Unknown reviewer', 'Image reviewer']);
-    expect(
-        dialog.getByRole('heading', { name: 'Specimen ID' }),
-    ).toBeInTheDocument();
-    expect(
-        dialog.getByRole('heading', { name: 'Predictions' }),
-    ).toBeInTheDocument();
-    expect(dialog.getAllByRole('list')).toHaveLength(2);
-    const specimenGroup = dialog
-        .getByRole('heading', { name: 'Specimen ID' })
-        .closest('section');
-    const predictionGroup = dialog
-        .getByRole('heading', { name: 'Predictions' })
-        .closest('section');
-    expect(within(specimenGroup!).getByText('2')).toBeInTheDocument();
-    expect(within(predictionGroup!).getByText('1')).toBeInTheDocument();
-    expect(within(entries[2]!).getAllByRole('definition')).toHaveLength(2);
-    expect(dialog.queryByText('Image unavailable')).not.toBeInTheDocument();
-    expect(dialog.getByText('Image 1')).toBeInTheDocument();
+    expect(screen.queryByText('Image unavailable')).not.toBeInTheDocument();
+    expect(screen.getByText('Image 1')).toBeInTheDocument();
     const newest = within(entries[0]!).getByRole('definition');
     expect(newest.firstElementChild).toHaveTextContent(/^Unfed$/);
     expect(newest.lastElementChild).toHaveTextContent(/^Gravid$/);
-    expect(dialog.getByText('Translated gravid')).toBeInTheDocument();
-    expect(dialog.getByText('Translated unfed')).toBeInTheDocument();
+    expect(screen.getByText('Translated gravid')).toBeInTheDocument();
+    expect(screen.getByText('Translated unfed')).toBeInTheDocument();
 });
 
 test.each([undefined, 123])(
     'retains prediction fallback labels for image ID %s',
-    async imageId => {
+    imageId => {
         renderChangelog({
             specimenId: 'CMS007',
             sessionId: 1401,
@@ -141,7 +117,6 @@ test.each([undefined, 123])(
                 },
             ],
         });
-        await userEvent.setup().click(screen.getByRole('button'));
         expect(
             screen.getByText(
                 imageId === undefined ? 'Image unavailable' : 'Image ID 123',
@@ -161,7 +136,7 @@ test.each([
     ['Unfed', 'Gravid', 'Translated unfed', 'Translated gravid'],
 ] as const)(
     'displays empty and populated change values: %s to %s',
-    async (previousValue, value, expectedPreviousValue, expectedValue) => {
+    (previousValue, value, expectedPreviousValue, expectedValue) => {
         const changelog: SpecimenChangelog = {
             specimenId: 'CMS007',
             sessionId: 1401,
@@ -179,16 +154,31 @@ test.each([
             ],
         };
         renderChangelog(changelog);
-        await userEvent.setup().click(screen.getByRole('button'));
-        expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-            'Session 1401 · AD 70',
-        );
-        const definition = within(screen.getByRole('dialog')).getByRole(
-            'definition',
-        );
+        const definition = screen.getByRole('definition');
         expect(definition.firstElementChild).toHaveTextContent(
             expectedPreviousValue,
         );
         expect(definition.lastElementChild).toHaveTextContent(expectedValue);
     },
 );
+
+test('shows an empty state when the specimen has no changes', () => {
+    renderChangelog({
+        specimenId: 'CMS007',
+        sessionId: 1401,
+        siteId: 89,
+        timezone: 'UTC',
+        edits: [],
+    });
+    expect(
+        screen.getByText(messages.SpecimenChangelog.noHistory),
+    ).toBeInTheDocument();
+});
+
+test('shows no history entries while the changelog is loading', () => {
+    renderChangelog();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(
+        screen.queryByText(messages.SpecimenChangelog.noHistory),
+    ).not.toBeInTheDocument();
+});

@@ -13,6 +13,12 @@ const changeValueSchema = z
     }));
 const imageChangesSchema = z.record(z.string(), z.unknown());
 const predictionFields = ['species', 'sex', 'abdomenStatus'] as const;
+const labFields = [
+    'morphSpecies',
+    'morphSex',
+    'morphAbdomenStatus',
+    'molecularSpecies',
+] as const;
 
 export function buildSpecimenChangelog(
     specimen: Specimen,
@@ -33,14 +39,22 @@ export function buildSpecimenChangelog(
                 createdAt: log.createdAt,
             };
             if (log.action === 'update_specimen_thumbnail_prediction') {
-                const parsed = specimenIdEditLogSchema.safeParse(log);
                 const numericSpecimenId =
                     log.specimenId ?? log.fields?.specimenId;
-                if (!parsed.success || numericSpecimenId !== specimen.id)
-                    return [];
-                const change = parsed.data.changes.specimenId;
-                return [
-                    {
+                if (numericSpecimenId !== specimen.id) return [];
+                const specimenIdEdit = specimenIdEditLogSchema.safeParse(log);
+                const labChanges = labFields.flatMap(field => {
+                    const parsedChange = changeValueSchema.safeParse(
+                        log.changes?.[field],
+                    );
+                    return parsedChange.success
+                        ? [{ field, ...parsedChange.data }]
+                        : [];
+                });
+                const thumbnailEdits: SpecimenChangelog['edits'] = [];
+                if (specimenIdEdit.success) {
+                    const change = specimenIdEdit.data.changes.specimenId;
+                    thumbnailEdits.push({
                         ...entry,
                         scope: 'specimen',
                         changes: [
@@ -50,8 +64,16 @@ export function buildSpecimenChangelog(
                                 value: change.after,
                             },
                         ],
-                    },
-                ];
+                    });
+                }
+                if (labChanges.length > 0) {
+                    thumbnailEdits.push({
+                        ...entry,
+                        scope: 'lab',
+                        changes: labChanges,
+                    });
+                }
+                return thumbnailEdits;
             }
             if (log.action !== 'update_specimen_image_prediction') return [];
 

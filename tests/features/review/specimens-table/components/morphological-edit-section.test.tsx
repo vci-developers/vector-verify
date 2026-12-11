@@ -9,7 +9,7 @@ import {
     type Specimen,
 } from '@/api/specimen/validation/specimen-schema';
 import { err, ok } from '@/lib/result/result';
-import MorphEditor from '@/features/review/specimens-table/components/morph-editor';
+import MorphologicalEditSection from '@/features/review/specimens-table/components/morphological-edit-section';
 import messages from '../../../../../messages/en.json';
 import { createTestQueryClient } from '../../../../helpers/create-query-client';
 
@@ -24,10 +24,9 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-const genusLabel = /^Genus/;
-const speciesLabel = /^Species/;
-const sexLabel = /^Sex/;
-const abdomenStatusLabel = /^Abdomen Status/;
+const speciesLabel = messages.ReviewImage.species;
+const sexLabel = messages.ReviewImage.sex;
+const abdomenStatusLabel = messages.ReviewImage.abdomenStatus;
 
 const specimen = specimenSchema.parse({
     id: 7,
@@ -41,7 +40,8 @@ const specimen = specimenSchema.parse({
     morphAbdomenStatus: 'Gravid',
 });
 
-function renderEditor(savedSpecimen: Specimen = specimen, saveSucceeds = true) {
+function renderForm(savedSpecimen: Specimen = specimen, saveSucceeds = true) {
+    const onClose = vi.fn();
     const fetchMock = vi.fn(async () =>
         Response.json(
             saveSucceeds
@@ -57,28 +57,23 @@ function renderEditor(savedSpecimen: Specimen = specimen, saveSucceeds = true) {
                 timeZone="UTC"
                 messages={messages}
             >
-                <MorphEditor specimen={savedSpecimen} />
+                <MorphologicalEditSection
+                    specimen={savedSpecimen}
+                    onClose={onClose}
+                />
             </NextIntlClientProvider>
         </QueryClientProvider>,
     );
-    return fetchMock;
+    return { fetchMock, onClose };
 }
 
-async function openEditor() {
-    const user = userEvent.setup();
-    await user.click(
-        screen.getByRole('button', { name: 'Edit morph for specimen CMS007' }),
-    );
-    return user;
-}
-
-function getSelect(label: RegExp) {
+function getSelect(label: string) {
     return screen.getByRole('combobox', { name: label });
 }
 
 async function choose(
     user: ReturnType<typeof userEvent.setup>,
-    label: RegExp,
+    label: string,
     option: string,
 ) {
     await user.click(getSelect(label));
@@ -86,19 +81,16 @@ async function choose(
 }
 
 test('opens with the saved morph values', async () => {
-    renderEditor();
-    await openEditor();
-    expect(getSelect(genusLabel)).toHaveTextContent('Anopheles');
-    expect(getSelect(speciesLabel)).toHaveTextContent('gambiae');
+    renderForm();
+    expect(getSelect(speciesLabel)).toHaveTextContent('Anopheles gambiae');
     expect(getSelect(sexLabel)).toHaveTextContent('Female');
     expect(getSelect(abdomenStatusLabel)).toHaveTextContent('Gravid');
 });
 
-test('changing the genus clears the fields that depend on it', async () => {
-    const fetchMock = renderEditor();
-    const user = await openEditor();
-    await choose(user, genusLabel, 'Non-Mosquito');
-    expect(getSelect(speciesLabel)).toBeDisabled();
+test('changing the genus clears sex and abdomen status', async () => {
+    const { fetchMock } = renderForm();
+    const user = userEvent.setup();
+    await choose(user, speciesLabel, 'Non-Mosquito');
     expect(getSelect(sexLabel)).toBeDisabled();
     expect(getSelect(abdomenStatusLabel)).toBeDisabled();
     await user.click(
@@ -118,9 +110,9 @@ test('changing the genus clears the fields that depend on it', async () => {
 });
 
 test('saves the morph values with the species joined to the genus', async () => {
-    const fetchMock = renderEditor();
-    const user = await openEditor();
-    await choose(user, speciesLabel, 'funestus');
+    const { fetchMock, onClose } = renderForm();
+    const user = userEvent.setup();
+    await choose(user, speciesLabel, 'Anopheles funestus');
     await user.click(
         screen.getByRole('button', { name: messages.Common.save }),
     );
@@ -129,6 +121,7 @@ test('saves the morph values with the species joined to the genus', async () => 
             messages.ReviewSpecimens.morphSaveSuccess,
         ),
     );
+    expect(onClose).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
         '/api/specimens/7',
         expect.objectContaining({
@@ -143,14 +136,14 @@ test('saves the morph values with the species joined to the genus', async () => 
 });
 
 test('saves a male specimen without an abdomen status', async () => {
-    const fetchMock = renderEditor({
+    const { fetchMock } = renderForm({
         ...specimen,
         morphSpecies: null,
         morphSex: null,
         morphAbdomenStatus: null,
     });
-    const user = await openEditor();
-    await choose(user, genusLabel, 'Culex');
+    const user = userEvent.setup();
+    await choose(user, speciesLabel, 'Culex');
     await choose(user, sexLabel, 'Male');
     expect(getSelect(abdomenStatusLabel)).toBeDisabled();
     await user.click(
@@ -170,13 +163,13 @@ test('saves a male specimen without an abdomen status', async () => {
 });
 
 test('drops a stale sex and abdomen status saved on a non-mosquito', async () => {
-    const fetchMock = renderEditor({
+    const { fetchMock } = renderForm({
         ...specimen,
         morphSpecies: 'Non-Mosquito',
         morphSex: 'Female',
         morphAbdomenStatus: 'Gravid',
     });
-    const user = await openEditor();
+    const user = userEvent.setup();
     await user.click(
         screen.getByRole('button', { name: messages.Common.save }),
     );
@@ -194,9 +187,9 @@ test('drops a stale sex and abdomen status saved on a non-mosquito', async () =>
 });
 
 test('blocks saving until the required fields are chosen', async () => {
-    const fetchMock = renderEditor();
-    const user = await openEditor();
-    await choose(user, genusLabel, 'Aedes');
+    const { fetchMock } = renderForm();
+    const user = userEvent.setup();
+    await choose(user, speciesLabel, 'Aedes');
     await user.click(
         screen.getByRole('button', { name: messages.Common.save }),
     );
@@ -205,9 +198,9 @@ test('blocks saving until the required fields are chosen', async () => {
     expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test('shows an error toast and keeps the editor open when saving fails', async () => {
-    const fetchMock = renderEditor(specimen, false);
-    const user = await openEditor();
+test('shows an error toast and stays open when saving fails', async () => {
+    const { fetchMock, onClose } = renderForm(specimen, false);
+    const user = userEvent.setup();
     await user.click(
         screen.getByRole('button', { name: messages.Common.save }),
     );
@@ -218,5 +211,5 @@ test('shows an error toast and keeps the editor open when saving fails', async (
         ),
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(getSelect(genusLabel)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
 });

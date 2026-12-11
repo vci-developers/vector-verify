@@ -25,6 +25,18 @@ type SpecimenEdit = {
               value: string;
           }[];
       }
+    | {
+          scope: 'lab';
+          changes: {
+              field:
+                  | 'morphSpecies'
+                  | 'morphSex'
+                  | 'morphAbdomenStatus'
+                  | 'molecularSpecies';
+              previousValue: string | null;
+              value: string | null;
+          }[];
+      }
 );
 
 export type SpecimenChangelog = {

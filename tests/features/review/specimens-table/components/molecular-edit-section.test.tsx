@@ -6,7 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { specimenSchema } from '@/api/specimen/validation/specimen-schema';
 import { err, ok } from '@/lib/result/result';
-import MolecularSpeciesEditor from '@/features/review/specimens-table/components/molecular-species-editor';
+import MolecularEditSection from '@/features/review/specimens-table/components/molecular-edit-section';
 import messages from '../../../../../messages/en.json';
 import { createTestQueryClient } from '../../../../helpers/create-query-client';
 
@@ -17,7 +17,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-const editLabel = 'Edit molecular species for specimen CMS007';
+const fieldLabel = messages.ReviewSpecimens.molecularSpecies;
 
 const specimen = specimenSchema.parse({
     id: 7,
@@ -32,7 +32,8 @@ const specimen = specimenSchema.parse({
     molecularSpecies: 'An. gambiae',
 });
 
-function renderEditor(saveSucceeds = true) {
+function renderForm(saveSucceeds = true) {
+    const onClose = vi.fn();
     const fetchMock = vi.fn(async () =>
         Response.json(
             saveSucceeds
@@ -48,29 +49,26 @@ function renderEditor(saveSucceeds = true) {
                 timeZone="UTC"
                 messages={messages}
             >
-                <MolecularSpeciesEditor specimen={specimen} />
+                <MolecularEditSection specimen={specimen} onClose={onClose} />
             </NextIntlClientProvider>
         </QueryClientProvider>,
     );
-    return fetchMock;
+    return { fetchMock, onClose };
 }
 
-async function openEditor() {
+function getInput() {
+    return screen.getByRole('textbox', { name: fieldLabel });
+}
+
+test('cancel closes the form without saving', async () => {
+    const { fetchMock, onClose } = renderForm();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: editLabel }));
-    return { user, input: screen.getByRole('textbox', { name: editLabel }) };
-}
-
-test('cancel returns to the saved value without saving', async () => {
-    const fetchMock = renderEditor();
-    const { user, input } = await openEditor();
-    expect(input).toHaveValue('An. gambiae');
-    await user.type(input, ' changed');
+    expect(getInput()).toHaveValue('An. gambiae');
+    await user.type(getInput(), ' changed');
     await user.click(
         screen.getByRole('button', { name: messages.Common.cancel }),
     );
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByText('An. gambiae')).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
 });
 
@@ -80,16 +78,14 @@ test.each([
 ])(
     'saves the trimmed molecular species and sends null when empty: %j',
     async (typedValue, savedValue) => {
-        const fetchMock = renderEditor();
-        const { user, input } = await openEditor();
-        await user.clear(input);
-        await user.type(input, typedValue);
+        const { fetchMock, onClose } = renderForm();
+        const user = userEvent.setup();
+        await user.clear(getInput());
+        await user.type(getInput(), typedValue);
         await user.click(
             screen.getByRole('button', { name: messages.Common.save }),
         );
-        await waitFor(() =>
-            expect(screen.queryByRole('textbox')).not.toBeInTheDocument(),
-        );
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/specimens/7',
             expect.objectContaining({
@@ -100,16 +96,15 @@ test.each([
     },
 );
 
-test('keeps the editor open when saving fails', async () => {
-    const fetchMock = renderEditor(false);
-    const { user } = await openEditor();
+test('keeps the form open when saving fails', async () => {
+    const { fetchMock, onClose } = renderForm(false);
+    const user = userEvent.setup();
     await user.click(
         screen.getByRole('button', { name: messages.Common.save }),
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(
-        screen.getByRole('textbox', { name: editLabel }),
-    ).toBeInTheDocument();
+    expect(getInput()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -121,12 +116,12 @@ test.each([
 ])(
     'shows an error toast and keeps the draft when %s',
     async (_failure, fetchImplementation) => {
-        renderEditor();
+        renderForm();
         const fetchMock = vi.fn(fetchImplementation);
         vi.stubGlobal('fetch', fetchMock);
-        const { user, input } = await openEditor();
-        await user.clear(input);
-        await user.type(input, 'An. funestus');
+        const user = userEvent.setup();
+        await user.clear(getInput());
+        await user.type(getInput(), 'An. funestus');
         await user.click(
             screen.getByRole('button', { name: messages.Common.save }),
         );
@@ -136,9 +131,7 @@ test.each([
             ),
         );
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole('textbox', { name: editLabel })).toHaveValue(
-            'An. funestus',
-        );
+        expect(getInput()).toHaveValue('An. funestus');
         expect(
             screen.getByRole('button', { name: messages.Common.save }),
         ).toBeEnabled();
@@ -146,10 +139,10 @@ test.each([
 );
 
 test('shows an error and does not save when the molecular species is too long', async () => {
-    const fetchMock = renderEditor();
-    const { user, input } = await openEditor();
-    await user.clear(input);
-    await user.click(input);
+    const { fetchMock } = renderForm();
+    const user = userEvent.setup();
+    await user.clear(getInput());
+    await user.click(getInput());
     await user.paste('a'.repeat(256));
     await user.click(
         screen.getByRole('button', { name: messages.Common.save }),
