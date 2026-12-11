@@ -49,20 +49,20 @@ number, use `gh pr diff <n>`.
 
 ## 2. Split into chunks
 
-Group the changed files by feature (one user-visible behaviour or one data
-path each), not by file. A chunk is small enough to hold in your head: schema →
+Group the changed files by feature (one user-visible behaviour or one data path
+each), not by file. A chunk is small enough to hold in your head: schema →
 server function → BFF route → hook → util → component for one feature, plus its
 tests. Show the chunk list once (one line each) and wait for a go-ahead.
 
 ## 3. Passes and the ledger
 
-Steps 4–7 are one pass; step 8 runs once at the end. Run up to 3 passes, each looking from a different
-angle:
+Steps 4–7 are one pass; step 8 runs once at the end. Run up to 3 passes, each
+looking from a different angle:
 
 1. **Rules:** mechanical checks, the checklist, Aryaman's comments, precedent.
-2. **Behaviour:** logic bugs, missing empty/error/pending states, cache keys
-   and invalidation, other programs (check Ghana, not just Uganda), and
-   whether the tests actually test the behaviour.
+2. **Behaviour:** logic bugs, missing empty/error/pending states, cache keys and
+   invalidation, other programs (check Ghana, not just Uganda), and whether the
+   tests actually test the behaviour.
 3. **Whole change:** cross-chunk duplication, dead code, single-caller exports,
    props passed through without being read, and anything the PRD promised that
    the diff doesn't do.
@@ -93,15 +93,15 @@ Load once: [CHECKLIST.md](../implement-with-checks/CHECKLIST.md),
 For each chunk:
 
 1. **Mechanical checks** on added lines only
-   (`git diff -U0 origin/develop -- <files> | grep '^+'`, new files whole): `../`
-   imports, `<>` fragments, `isLoading`, `console.*`, `eslint-disable`,
-   `: any`, `as unknown`, single-letter params, hardcoded JSX text,
-   hand-rolled `<button|input|select|textarea>` / `Loader2`, code comments.
-   Run `npx tsc --noEmit` and `npx eslint <chunk files>`.
+   (`git diff -U0 origin/develop -- <files> | grep '^+'`, new files whole):
+   `../` imports, `<>` fragments, `isLoading`, `console.*`, `eslint-disable`,
+   `: any`, `as unknown`, single-letter params, hardcoded JSX text, hand-rolled
+   `<button|input|select|textarea>` / `Loader2`, code comments. Run
+   `npx tsc --noEmit` and `npx eslint <chunk files>`.
 2. **Checklist + Aryaman comments.** For every applicable rule, pass or fail
-   with the line that proves it. Look hardest at what Aryaman flags most:
-   prop drilling, derived props/types, extra types, single-consumer helpers,
-   vague names, re-fetching or re-gating in a child.
+   with the line that proves it. Look hardest at what Aryaman flags most: prop
+   drilling, derived props/types, extra types, single-consumer helpers, vague
+   names, re-fetching or re-gating in a child.
 3. **Precedent.** For each new file, type, hook or helper, grep two existing
    examples of the same kind. Flag deviations.
 4. **Bugs.** Read the logic: wrong conditions, missing states (empty, error,
@@ -122,10 +122,10 @@ Before keeping a candidate, run a quick filter yourself:
 
 - Grep for two existing examples of the same kind of code. If they do it the
   same way, drop the candidate.
-- If the code was copied from another file, compare it to that file. Matching
-  it isn't a finding.
-- Check the PRD and `.claude/CONTEXT.md`. If they decided this on purpose,
-  drop it.
+- If the code was copied from another file, compare it to that file. Matching it
+  isn't a finding.
+- Check the PRD and `.claude/CONTEXT.md`. If they decided this on purpose, drop
+  it.
 - TODOs that mark something temporary are allowed (Aryaman, PR #146). Only
   explanatory comments break the no-comments rule.
 - `.optional()` on a shared schema is fine if any endpoint that reuses the
@@ -145,8 +145,8 @@ parallel (`subagent_type: general-purpose`). Each prompt is self-contained:
   `.claude/docs/local/aryaman-review-comments.md`, the PRD path.
 - The task:
     1. Is it real? Grep for at least two existing examples of the same kind of
-       code in `src/` and say what they do. If the codebase does it the same
-       way as this change, it's not a problem (precedent wins).
+       code in `src/` and say what they do. If the codebase does it the same way
+       as this change, it's not a problem (precedent wins).
     2. Search Aryaman's comments for anything on this exact pattern; quote it
        with the PR number.
     3. If real, propose the smallest change as a diff, matching the precedent
@@ -154,15 +154,15 @@ parallel (`subagent_type: general-purpose`). Each prompt is self-contained:
     4. Verdict: **fix** (real and worth it), **skip** (real but not worth the
        churn, with why), or **drop** (not a problem, with the precedent that
        proves it).
-    5. Return at most 8 lines: verdict, precedent `file:line` ×2, Aryaman
-       quote if any, proposed diff.
+    5. Return at most 8 lines: verdict, precedent `file:line` ×2, Aryaman quote
+       if any, proposed diff.
 - Read-only: no edits, no git writes.
 
 ## 8. Findings
 
-End with the deep-dive results, most severe first, grouped as **Bugs**,
-**Could be better**, **Extra types**, **Names**. Leave out **drop** verdicts
-except as one line counting them. Each finding:
+End with the deep-dive results, most severe first, grouped as **Bugs**, **Could
+be better**, **Extra types**, **Names**. Leave out **drop** verdicts except as
+one line counting them. Each finding:
 
 `file:line — problem — verdict — precedent` then the proposed diff, if any.
 
