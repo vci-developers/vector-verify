@@ -70,10 +70,7 @@ export default function MorphologicalEditSection({
                 }
             >
                 <dl className="grid grid-cols-[8rem_1fr] items-center gap-y-1 text-sm">
-                    <PredictionSelectRows
-                        predictionForm={morphForm}
-                        idPrefix="morphological"
-                    />
+                    <PredictionSelectRows predictionForm={morphForm} />
                 </dl>
             </SpecimenReviewSection>
         </form>

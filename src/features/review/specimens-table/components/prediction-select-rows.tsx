@@ -10,25 +10,15 @@ import {
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
+import { ANOPHELES_PREFIX } from '@/features/review/specimens-table/utils/prediction-select-options';
 import PredictionSelect from './prediction-select';
-
-const ANOPHELES_PREFIX = 'Anopheles ';
-const speciesOptions = editableGenusSchema.options.flatMap(genus =>
-    genus === 'Anopheles'
-        ? editableAnophelesSpeciesSchema.options.map(
-              anophelesSpecies => `${ANOPHELES_PREFIX}${anophelesSpecies}`,
-          )
-        : [genus],
-);
 
 interface PredictionSelectRowsProps {
     predictionForm: UseFormReturn<PredictionEditFormInput>;
-    idPrefix: string;
 }
 
 export default function PredictionSelectRows({
     predictionForm,
-    idPrefix,
 }: PredictionSelectRowsProps) {
     const t = useTranslations('ReviewImage');
     const { genus, anophelesSpecies, sex, abdomenStatus } =
@@ -79,9 +69,7 @@ export default function PredictionSelectRows({
             <dt className="text-muted-foreground">{t('species')}</dt>
             <dd>
                 <PredictionSelect
-                    id={`${idPrefix}-species`}
                     field="species"
-                    options={speciesOptions}
                     value={speciesValue}
                     onValueChange={handleSpeciesChange}
                     isApplicable
@@ -91,9 +79,7 @@ export default function PredictionSelectRows({
             <dt className="text-muted-foreground">{t('sex')}</dt>
             <dd>
                 <PredictionSelect
-                    id={`${idPrefix}-sex`}
                     field="sex"
-                    options={editableSexSchema.options}
                     value={sex}
                     onValueChange={handleSexChange}
                     isApplicable={!isNonMosquito}
@@ -103,9 +89,7 @@ export default function PredictionSelectRows({
             <dt className="text-muted-foreground">{t('abdomenStatus')}</dt>
             <dd>
                 <PredictionSelect
-                    id={`${idPrefix}-abdomenStatus`}
                     field="abdomenStatus"
-                    options={editableAbdomenStatusSchema.options}
                     value={abdomenStatus}
                     onValueChange={handleAbdomenStatusChange}
                     isApplicable={!isNonMosquito && !isMale}

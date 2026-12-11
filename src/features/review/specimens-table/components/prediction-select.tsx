@@ -10,13 +10,12 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useSpecimenPredictionLabel } from '@/features/review/specimens-table/hooks/use-specimen-prediction-label';
+import { PREDICTION_OPTIONS_BY_FIELD } from '@/features/review/specimens-table/utils/prediction-select-options';
 import { useTranslations } from 'next-intl';
 import type { FieldError as FormFieldError } from 'react-hook-form';
 
 interface PredictionSelectProps {
-    id: string;
     field: SpecimenClassificationAxis;
-    options: readonly string[];
     value: string | null | undefined;
     onValueChange: (value: string) => void;
     isApplicable: boolean;
@@ -24,9 +23,7 @@ interface PredictionSelectProps {
 }
 
 export default function PredictionSelect({
-    id,
     field,
-    options,
     value,
     onValueChange,
     isApplicable,
@@ -42,7 +39,6 @@ export default function PredictionSelect({
                 value={value ?? ''}
             >
                 <SelectTrigger
-                    id={id}
                     aria-label={t(field)}
                     aria-invalid={error !== undefined}
                     size="sm"
@@ -57,7 +53,7 @@ export default function PredictionSelect({
                     />
                 </SelectTrigger>
                 <SelectContent>
-                    {options.map(option => (
+                    {PREDICTION_OPTIONS_BY_FIELD[field].map(option => (
                         <SelectItem key={option} value={option}>
                             {getPredictionLabel(field, option)}
                         </SelectItem>

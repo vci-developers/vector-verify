@@ -43,10 +43,7 @@ export default function VisualVerificationEditSection({
                     {tDialog('visualVerificationDescription')}
                 </p>
                 <dl className="grid grid-cols-[8rem_1fr] items-center gap-y-1 text-sm">
-                    <PredictionSelectRows
-                        predictionForm={predictionEditForm}
-                        idPrefix="visual-verification"
-                    />
+                    <PredictionSelectRows predictionForm={predictionEditForm} />
                 </dl>
             </SpecimenReviewSection>
         </form>
