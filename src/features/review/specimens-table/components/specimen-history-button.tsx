@@ -2,17 +2,17 @@ import { Button } from '@/components/ui/button';
 import { History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-interface SpecimenChangesButtonProps {
+interface SpecimenHistoryButtonProps {
     specimenId: string;
     changeCount: number;
     onClick: () => void;
 }
 
-export default function SpecimenChangesButton({
+export default function SpecimenHistoryButton({
     specimenId,
     changeCount,
     onClick,
-}: SpecimenChangesButtonProps) {
+}: SpecimenHistoryButtonProps) {
     const t = useTranslations('SpecimenChangelog');
 
     if (changeCount === 0) {

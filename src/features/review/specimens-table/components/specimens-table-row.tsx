@@ -10,7 +10,7 @@ import { useSpecimenPredictionLabel } from '@/features/review/specimens-table/ho
 import { TableCell, TableRow } from '@/components/ui/table';
 import Link from 'next/link';
 import { buildReviewUnitHref } from '../utils/build-review-unit-href';
-import SpecimenChangesButton from './specimen-changes-button';
+import SpecimenHistoryButton from './specimen-history-button';
 import type { SpecimenReviewTab } from '@/features/review/specimens-table/types/specimen-review';
 import { getSiteDisplayName } from '@/lib/location/get-site-display-name';
 import { useTranslations } from 'next-intl';
@@ -116,7 +116,7 @@ export default function SpecimensTableRow({
                 ) : !changelog ? (
                     <Skeleton height="sm" width="xs" className="mx-auto" />
                 ) : (
-                    <SpecimenChangesButton
+                    <SpecimenHistoryButton
                         specimenId={specimen.specimenId}
                         changeCount={changelog.edits.length}
                         onClick={() => onOpen('history')}
