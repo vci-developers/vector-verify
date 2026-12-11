@@ -6,8 +6,6 @@ import type { SpecimenImage } from '@/api/specimen-image/validation/specimen-ima
 import type { ReviewLog } from '@/api/review-log/validation/review-log-schema';
 import SpecimenImageCarousel from '@/components/specimen/specimen-image-carousel';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useTranslations } from 'next-intl';
 import SpecimenIdSection from './specimen-id-section';
@@ -16,6 +14,7 @@ import VisualVerificationSection from './visual-verification-section';
 import MorphologicalSection from './morphological-section';
 import MolecularSection from './molecular-section';
 import SpecimenChangelogHistory from './specimen-changelog-history';
+import SpecimenNavigation from './specimen-navigation';
 import type { SpecimenChangelog } from '@/features/review/specimens-table/types/specimen-changelog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type {
@@ -80,33 +79,12 @@ export default function SpecimenReviewDialogBody({
         <Fragment>
             <div className="flex flex-wrap items-start justify-between gap-4 pr-8">
                 {children}
-                <div className="flex items-center gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="cursor-pointer"
-                        aria-label={t('previousSpecimen')}
-                        disabled={isEditing || position <= 1}
-                        onClick={() => onNavigate(-1)}
-                    >
-                        <ChevronLeft aria-hidden="true" />
-                    </Button>
-                    <span className="text-muted-foreground text-sm">
-                        {t('positionOfTotal', { position, total })}
-                    </span>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="cursor-pointer"
-                        aria-label={t('nextSpecimen')}
-                        disabled={isEditing || position >= total}
-                        onClick={() => onNavigate(1)}
-                    >
-                        <ChevronRight aria-hidden="true" />
-                    </Button>
-                </div>
+                <SpecimenNavigation
+                    position={position}
+                    total={total}
+                    disabled={isEditing}
+                    onNavigate={onNavigate}
+                />
             </div>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
                 <Card className="py-0 lg:col-span-3">
