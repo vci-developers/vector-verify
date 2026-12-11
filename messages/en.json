@@ -301,7 +301,7 @@
         "unavailableChanges": "Changed-field details are unavailable for this log entry."
     },
     "ReviewWorkspace": {
-        "backToSites": "Back to Sites",
+        "backToReview": "Back to Review",
         "metadataStep": "Metadata Review",
         "imageStep": "Image Review",
         "certificationStep": "Certification",

@@ -36,6 +36,7 @@ import ErrorBanner from '@/components/ui/error-banner';
 import EmptyBanner from '@/components/ui/empty-banner';
 
 interface SessionsTableProps {
+    backQueryString: string;
     programId: number;
     sites: Site[];
     collectionCycles: CollectionCycle[];
@@ -47,6 +48,7 @@ interface SessionsTableProps {
 }
 
 export default function SessionsTable({
+    backQueryString,
     programId,
     sites,
     collectionCycles,
@@ -264,6 +266,7 @@ export default function SessionsTable({
                         ({ session, site, sessionCollectionCycle }) => (
                             <SessionsTableRow
                                 key={session.sessionId}
+                                backQueryString={backQueryString}
                                 session={session}
                                 site={site}
                                 sessionCollectionCycle={sessionCollectionCycle}
