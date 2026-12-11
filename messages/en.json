@@ -196,9 +196,11 @@
         "collectorSheetError": "Failed to load this collector's specimen counts. Please try again later or contact support.",
         "sessions": "Sessions",
         "specimens": "Specimens",
-        "reported": "Reported",
+        "lastSession": "Last session",
+        "composition": "Composition",
+        "dateColumn": "Date",
+        "segmentColumn": "{kind, select, cycle {Cycle} other {Month}}",
         "classificationAxis": "{axis, select, species {Species} sex {Sex} other {Abdomen status}}",
-        "specimenCount": "{count, plural, one {# specimen} other {# specimens}}",
         "openInReview": "Review →"
     },
     "OperationsInterventionMetrics": {

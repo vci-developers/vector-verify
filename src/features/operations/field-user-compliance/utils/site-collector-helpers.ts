@@ -8,6 +8,12 @@ export interface SiteCollector {
     collectorTitle: string;
 }
 
+export interface CollectorSegmentSession {
+    session: Session;
+    segment: ReportingSegment;
+    specimenCount: number;
+}
+
 function getCollectorKey(session: Session): string {
     return `${session.siteId}|${session.collectorName.trim()}|${session.collectorTitle.trim()}`;
 }
