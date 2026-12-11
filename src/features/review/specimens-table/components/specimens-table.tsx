@@ -32,7 +32,7 @@ import SpecimenReviewDialog from './specimen-review-dialog';
 import SpecimenReviewDialogBody from './specimen-review-dialog-body';
 import type { SpecimenReviewTab } from '@/features/review/specimens-table/types/specimen-review';
 import SpecimenReviewDialogHeader from './specimen-review-dialog-header';
-import { buildSpecimenChangelog } from '../utils/build-specimen-changelog';
+import { buildSpecimenChangelog } from '@/features/review/specimens-table/utils/build-specimen-changelog';
 import { useIsKenyaProgram } from '@/lib/hooks/use-is-kenya-program';
 import type { Specimen } from '@/api/specimen/validation/specimen-schema';
 import { useSpecimenPredictionLabel } from '../hooks/use-specimen-prediction-label';
