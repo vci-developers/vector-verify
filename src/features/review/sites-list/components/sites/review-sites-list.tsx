@@ -15,6 +15,7 @@ import {
     type ReviewSegment,
 } from '@/features/review/sites-list/utils/build-review-segments';
 import { filterSegmentByReviewState } from '@/features/review/sites-list/utils/filter-segment-by-review-state';
+import { resolveReviewCycleIds } from '@/features/review/utils/resolve-review-cycle-ids';
 import type { SessionState } from '@/api/session/validation/session-schema';
 import {
     buildSiteFilter,
@@ -84,11 +85,16 @@ export default function ReviewSitesList({
     const startDate = format(startOfMonth(startMonth), 'yyyy-MM-dd');
     const endDate = format(endOfMonth(endMonth), 'yyyy-MM-dd');
 
+    const collectionCycleIds = resolveReviewCycleIds(
+        selectedCycleIds,
+        collectionCycles,
+    );
     const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =
         useGetAllSessions({
             ...buildSiteFilter(locationQueryParam),
-            startDate,
-            endDate,
+            ...(collectionCycleIds.length > 0
+                ? { collectionCycleIds }
+                : { startDate, endDate }),
             type: 'SURVEILLANCE',
         });
 

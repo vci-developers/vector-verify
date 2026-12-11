@@ -54,7 +54,11 @@ export default function ReviewWorkspacePageClient({
 
     const sessionQueryParams: GetAllSessionsQueryParams =
         collectionCycleId !== undefined
-            ? { siteIds: [siteId], collectionCycleId, type: 'SURVEILLANCE' }
+            ? {
+                  siteIds: [siteId],
+                  collectionCycleIds: [collectionCycleId],
+                  type: 'SURVEILLANCE',
+              }
             : { siteIds: [siteId], startDate, endDate, type: 'SURVEILLANCE' };
 
     const { data: getAllSessionsResult, isPending: isGetAllSessionsPending } =

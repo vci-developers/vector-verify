@@ -41,7 +41,11 @@ export default async function ReviewWorkspacePage({
 
     const getAllSessionsQueryParams: GetAllSessionsQueryParams =
         collectionCycleId !== undefined
-            ? { siteIds: [siteId], collectionCycleId, type: 'SURVEILLANCE' }
+            ? {
+                  siteIds: [siteId],
+                  collectionCycleIds: [collectionCycleId],
+                  type: 'SURVEILLANCE',
+              }
             : { siteIds: [siteId], startDate, endDate, type: 'SURVEILLANCE' };
 
     const authorizedGetAllSessionsResult = await withAuthSession(
