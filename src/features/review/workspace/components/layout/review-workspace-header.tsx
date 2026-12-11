@@ -31,7 +31,7 @@ export default function ReviewWorkspaceHeader({
                     className="text-muted-foreground hover:text-foreground flex w-fit items-center gap-1 text-sm transition-colors"
                 >
                     <ChevronLeft className="h-4 w-3" />
-                    {t('backToSites')}
+                    {t('backToReview')}
                 </Link>
                 {siteName && (
                     <Fragment>

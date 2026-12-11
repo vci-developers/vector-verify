@@ -20,6 +20,7 @@ import { useTranslations } from 'next-intl';
 import { memo } from 'react';
 
 interface SessionsTableRowProps {
+    backQueryString: string;
     session: Session;
     site: Site | undefined;
     sessionCollectionCycle: CollectionCycle | undefined;
@@ -29,6 +30,7 @@ interface SessionsTableRowProps {
 }
 
 function SessionsTableRow({
+    backQueryString,
     session,
     site,
     sessionCollectionCycle,
@@ -41,10 +43,17 @@ function SessionsTableRow({
     const isReviewReadOnly = useReviewAccess() !== 'writable';
 
     const timezone = sessionCollectionCycle?.timezone ?? null;
-    const reviewUnitHref =
-        session.collectionCycleId !== null
-            ? `/review/${session.siteId}?collectionCycleId=${session.collectionCycleId}`
-            : `/review/${session.siteId}`;
+    const queryParams = new URLSearchParams();
+    if (session.collectionCycleId !== null) {
+        queryParams.set('collectionCycleId', String(session.collectionCycleId));
+    }
+    if (backQueryString) {
+        queryParams.set('back', backQueryString);
+    }
+    const reviewQueryString = queryParams.toString();
+    const reviewUnitHref = reviewQueryString
+        ? `/review/${session.siteId}?${reviewQueryString}`
+        : `/review/${session.siteId}`;
 
     return (
         <TableRow>

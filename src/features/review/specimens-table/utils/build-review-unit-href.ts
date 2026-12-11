@@ -4,7 +4,15 @@ import { endOfMonth, format, startOfMonth } from 'date-fns';
 
 export function buildReviewUnitHref(
     session: Session,
-    { timezone, specimenId }: { timezone?: string; specimenId?: number } = {},
+    {
+        timezone,
+        specimenId,
+        backQueryString,
+    }: {
+        timezone?: string;
+        specimenId?: number;
+        backQueryString?: string;
+    } = {},
 ) {
     const queryParams = new URLSearchParams();
     if (session.collectionCycleId !== null) {
@@ -25,5 +33,6 @@ export function buildReviewUnitHref(
         queryParams.set('step', 'images');
         queryParams.set('specimenId', String(specimenId));
     }
+    if (backQueryString) queryParams.set('back', backQueryString);
     return `/review/${session.siteId}?${queryParams.toString()}`;
 }

@@ -21,6 +21,7 @@ import ReviewDhis2Dashboard from '../../dhis2-sync/components/review-dhis2-dashb
 import SessionsTable from '@/features/review/sessions-table/components/sessions-table';
 import SpecimensTable from '@/features/review/specimens-table/components/specimens-table';
 import { REVIEW_STATE_SEVERITY_ORDER } from '@/features/review/utils/review-site-session-summary';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Fragment } from 'react/jsx-runtime';
@@ -28,6 +29,7 @@ import ErrorBanner from '@/components/ui/error-banner';
 
 export default function ReviewSitesListPageClient() {
     const t = useTranslations('Review');
+    const backQueryString = useSearchParams().toString();
     const [filters, setFilters] = useReviewFilters();
 
     const reviewTabs: { value: ReviewTab; label: string }[] = [
@@ -180,6 +182,7 @@ export default function ReviewSitesListPageClient() {
                             {activeTab === 'sessions' ? (
                                 programId !== undefined && (
                                     <SessionsTable
+                                        backQueryString={backQueryString}
                                         programId={programId}
                                         sites={accessibleSites}
                                         collectionCycles={collectionCycles}
@@ -195,6 +198,7 @@ export default function ReviewSitesListPageClient() {
                             ) : activeTab === 'specimens' ? (
                                 programId !== undefined && (
                                     <SpecimensTable
+                                        backQueryString={backQueryString}
                                         programId={programId}
                                         sites={
                                             locationQueryParam

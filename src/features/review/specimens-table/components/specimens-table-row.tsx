@@ -18,6 +18,7 @@ import MolecularSpeciesEditor from './molecular-species-editor';
 import MorphEditor from './morph-editor';
 
 interface SpecimensTableRowProps {
+    backQueryString?: string;
     specimen: Specimen;
     reviewLogs?: ReviewLog[];
     reviewLogsError: boolean;
@@ -28,6 +29,7 @@ interface SpecimensTableRowProps {
     timezone?: string;
 }
 export default function SpecimensTableRow({
+    backQueryString,
     specimen,
     reviewLogs,
     reviewLogsError,
@@ -44,7 +46,7 @@ export default function SpecimensTableRow({
     const prediction = specimen.thumbnailImage;
     const reviewUnitHref =
         session && (!hasCollectionCycles || session.collectionCycleId !== null)
-            ? buildReviewUnitHref(session, { timezone })
+            ? buildReviewUnitHref(session, { timezone, backQueryString })
             : undefined;
     const siteDisplayName = site
         ? getSiteDisplayName(site) || '—'
@@ -123,6 +125,7 @@ export default function SpecimensTableRow({
             <TableCell>
                 {session ? (
                     <SpecimenReviewLink
+                        backQueryString={backQueryString}
                         session={session}
                         specimenId={specimen.id}
                         hasCollectionCycles={hasCollectionCycles}

@@ -12,12 +12,14 @@ import { useTranslations } from 'next-intl';
 import { buildReviewUnitHref } from '../utils/build-review-unit-href';
 
 interface SpecimenReviewLinkProps {
+    backQueryString?: string;
     session: Session;
     specimenId: number;
     hasCollectionCycles: boolean;
     timezone?: string;
 }
 export default function SpecimenReviewLink({
+    backQueryString,
     session,
     specimenId,
     hasCollectionCycles,
@@ -46,7 +48,11 @@ export default function SpecimenReviewLink({
         );
     return (
         <Link
-            href={buildReviewUnitHref(session, { timezone, specimenId })}
+            href={buildReviewUnitHref(session, {
+                timezone,
+                specimenId,
+                backQueryString,
+            })}
             className="text-primary hover:underline"
         >
             {t('review')}

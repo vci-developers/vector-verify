@@ -44,6 +44,7 @@ const speciesOptions = [
     ...anophelesSpeciesSchema.options.map(species => `Anopheles ${species}`),
 ];
 interface SpecimensTableProps {
+    backQueryString?: string;
     programId: number;
     sites: Site[];
     collectionCycles: CollectionCycle[];
@@ -63,6 +64,7 @@ export default function SpecimensTable(props: SpecimensTableProps) {
     return <SpecimensTableContent key={scopeKey} {...props} />;
 }
 function SpecimensTableContent({
+    backQueryString,
     programId,
     sites,
     collectionCycles,
@@ -364,6 +366,7 @@ function SpecimensTableContent({
                                     return (
                                         <SpecimensTableRow
                                             key={specimen.id}
+                                            backQueryString={backQueryString}
                                             specimen={specimen}
                                             reviewLogs={
                                                 areReviewLogsLoaded
